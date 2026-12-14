@@ -25,9 +25,9 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
       <header className="relative z-10 max-w-5xl w-full mx-auto px-6 py-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5 font-bold text-lg">
           <span className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-sm">
-            EO
+            NR
           </span>
-          <span>Express Online</span>
+          <span>Nori</span>
         </div>
 
         {user ? (
@@ -104,7 +104,7 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
       </main>
 
       <footer className="relative z-10 text-center text-xs text-gray-500 py-5">
-        Express Online • Built with React, Node.js & Socket.IO
+        Nori • Built with React, Node.js & Socket.IO
       </footer>
     </div>
   );
