@@ -23,7 +23,6 @@ const TURN_CREDENTIAL = import.meta.env.VITE_TURN_CREDENTIAL || "";
 
 const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
-    { urls: "stun:https://google.com" },
     { urls: "stun:stun.relay.metered.ca:80" },
     ...(TURN_USERNAME && TURN_CREDENTIAL
       ? [
@@ -41,7 +40,6 @@ const ICE_SERVERS: RTCConfiguration = {
       : []),
   ],
 };
-
 export const CallModal = ({
   socket,
   currentUser,
