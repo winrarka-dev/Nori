@@ -23,11 +23,23 @@ const TURN_CREDENTIAL = import.meta.env.VITE_TURN_CREDENTIAL || "";
 
 const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
-    { urls: "stun:stun.relay.metered.ca:80" },
+    {
+      urls: "stun:stun.relay.metered.ca:80",
+    },
     ...(TURN_USERNAME && TURN_CREDENTIAL
       ? [
           {
+            urls: "turn:europe.relay.metered.ca:80",
+            username: TURN_USERNAME,
+            credential: TURN_CREDENTIAL,
+          },
+          {
             urls: "turn:europe.relay.metered.ca:80?transport=tcp",
+            username: TURN_USERNAME,
+            credential: TURN_CREDENTIAL,
+          },
+          {
+            urls: "turn:europe.relay.metered.ca:443",
             username: TURN_USERNAME,
             credential: TURN_CREDENTIAL,
           },
@@ -39,7 +51,8 @@ const ICE_SERVERS: RTCConfiguration = {
         ]
       : []),
   ],
-};
+}
+
 export const CallModal = ({
   socket,
   currentUser,
