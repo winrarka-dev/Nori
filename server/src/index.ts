@@ -52,7 +52,7 @@ const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 const app = express();
 const server = http.createServer(app);
 
-const CLIENT_URL = "https://" + "footwear-sara-began-railroad" + ".trycloudflare.com";
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
 app.set("trust proxy", 1);
 app.use(
