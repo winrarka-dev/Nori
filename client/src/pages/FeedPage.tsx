@@ -1,0 +1,473 @@
+import { useEffect, useRef, useState } from "react";
+import type { Socket } from "socket.io-client";
+import { MessageInputBar, type Attachment } from "../components/chat/MessageInputBar";
+import { SettingsModal } from "../components/modals/SettingsModal";
+import { ProfileDrawer } from "../components/modals/ProfileDrawer";
+import { FriendsModal, type FriendUser } from "../components/modals/FriendsModal";
+import { MessengerSidebar } from "../components/chat/MessengerSidebar";
+import { MessageBubble, type ChatPost } from "../components/chat/MessageBubble";
+import { CreateGroupModal, type ChatGroup } from "../components/modals/CreateGroupModal";
+import type { ActiveCallState } from "../App";
+import { API_URL } from "../config";
+
+const getDmChannel = (idA: string, idB: string) =>
+  `dm:${[idA, idB].sort().join("_")}`;
+
+interface FeedPageProps {
+  user: { id: string; email: string; username: string; role?: string };
+  socket: Socket | null;
+  onlineIds: string[];
+  onStartCall: (call: ActiveCallState) => void;
+  onLogout: () => void;
+  mode: "messenger" | "community";
+  onGoHome: () => void;
+}
+
+export const FeedPage = ({
+  user,
+  socket,
+  onlineIds,
+  onStartCall,
+  onLogout,
+  mode,
+  onGoHome,
+}: FeedPageProps) => {
+  const [activeChannel, setActiveChannel] = useState<string>(() => {
+    if (mode === "community") return "general";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("chat") || "";
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [friendsModalOpen, setFriendsModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [groups, setGroups] = useState<ChatGroup[]>([]);
+  const [allUsers, setAllUsers] = useState<FriendUser[]>([]);
+  const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
+
+  const [posts, setPosts] = useState<ChatPost[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [droppedFile, setDroppedFile] = useState<File | null>(null);
+
+  const activeChannelRef = useRef(activeChannel);
+  activeChannelRef.current = activeChannel;
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const selectChannel = (channel: string) => {
+    setActiveChannel(channel);
+    setMobileMenuOpen(false);
+    if (mode === "messenger") {
+      const nextUrl = channel
+        ? `/messenger?chat=${encodeURIComponent(channel)}`
+        : "/messenger";
+      window.history.replaceState({}, "", nextUrl);
+    }
+    setUnreadByChannel((prev) => {
+      if (!prev[channel]) return prev;
+      const next = { ...prev };
+      delete next[channel];
+      return next;
+    });
+  };
+
+  const isDm = activeChannel.startsWith("dm:") 
+  const isGroup = activeChannel.startsWith("group:")
+  const activeGroup = isGroup
+    ? groups.find((g) => `group:${g._id}` === activeChannel)
+    : undefined;
+  const canPost = activeChannel === "general" || isDm || isGroup || user.role === "admin"
+
+  const loadUsers = () => {
+    fetch(`${API_URL}/api/users`, { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.users) setAllUsers(data.users);
+      });
+  };
+
+  const loadGroups = () => {
+    fetch(`${API_URL}/api/groups`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.groups) setGroups(data.groups);
+      });
+  };
+
+  useEffect(() => {
+    loadUsers();
+    loadGroups();
+  }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewPost = (newPost: ChatPost) => {
+      setPosts((prev) =>
+        prev.some((p) => p._id === newPost._id) ? prev : [...prev, newPost]
+      );
+
+      const isMyGroup =
+        newPost.channel.startsWith("group:") &&
+        groups.some((g) => `group:${g._id}` === newPost.channel);
+
+      if (
+        newPost.authorId !== user.id &&
+        (newPost.channel.startsWith("dm:") || isMyGroup) &&
+        newPost.channel !== activeChannelRef.current
+      ) {
+        setUnreadByChannel((prev) => ({
+          ...prev,
+          [newPost.channel]: (prev[newPost.channel] || 0) + 1,
+        }));
+      }
+    };
+
+    const handlePostDeleted = (deletedId: string) => {
+      setPosts((prev) => prev.filter((p) => p._id !== deletedId));
+    };
+
+    const handleGroupCreated = (newGroup: ChatGroup) => {
+      setGroups((prev) =>
+        prev.some((g) => g._id === newGroup._id) ? prev : [newGroup, ...prev]
+      );
+    };
+
+    socket.on("new_post", handleNewPost);
+    socket.on("post_deleted", handlePostDeleted);
+    socket.on("group_created", handleGroupCreated);
+
+    return () => {
+      socket.off("new_post", handleNewPost);
+      socket.off("post_deleted", handlePostDeleted);
+      socket.off("group_created", handleGroupCreated);
+    };
+  }, [socket, user.id, groups]);
+
+  useEffect(() => {
+    if (mode === "community") {
+      setActiveChannel("general");
+    } else if (activeChannel === "general") {
+      setActiveChannel("");
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (!activeChannel) return;
+    fetch(`${API_URL}/api/posts/${activeChannel}`, {
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.posts) setPosts(data.posts);
+      });
+  }, [activeChannel]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && mode === "messenger" && activeChannel) {
+        selectChannel("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, activeChannel]);
+
+  const handleSendPost = ({
+    text,
+    title,
+    attachment,
+  }: {
+    text: string;
+    title: string;
+    attachment?: Attachment;
+  }) => {
+    socket?.emit("send_post", {
+      channel: activeChannel,
+      authorId: user.id,
+      authorName: user.username,
+      title,
+      text,
+      attachment,
+    });
+  };
+
+  const handleDeletePost = (postId: string) => {
+    socket?.emit("delete_post", postId);
+  };
+
+  const sendFriendRequest = async (toUserId: string) => {
+    await fetch(`${API_URL}/api/friends/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ fromUserId: user.id, toUserId }),
+    });
+    loadUsers();
+  };
+
+  const acceptFriend = async (requesterId: string) => {
+    await fetch(`${API_URL}/api/friends/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ userId: user.id, requesterId }),
+    });
+    loadUsers();
+  };
+
+  const declineFriend = async (requesterId: string) => {
+    await fetch(`${API_URL}/api/friends/decline`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ userId: user.id, requesterId }),
+    });
+    loadUsers();
+  };
+
+  const me = allUsers.find((u) => u._id === user.id);
+  const myFriendIds = me?.friends || [];
+  const myRequestIds = me?.friendRequests || [];
+  const friendsList = allUsers.filter(
+    (u) => u._id !== user.id && myFriendIds.includes(u._id)
+  );
+  const activeFriend = isDm
+    ? allUsers.find((u) => getDmChannel(user.id, u._id) === activeChannel)
+    : undefined;
+
+  const visiblePosts = posts.filter((p) => p.channel === activeChannel);
+
+  return (
+    <div className="h-screen flex bg-gray-900 text-gray-100 overflow-hidden select-none">
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-black/60 z-20 md:hidden"
+        />
+      )}
+
+      {mode === "messenger" && (
+        <MessengerSidebar
+          currentUserId={user.id}
+          friendsList={friendsList}
+          groupsList={groups}
+          onlineIds={onlineIds}
+          activeChannel={activeChannel}
+          unreadByChannel={unreadByChannel}
+          mobileMenuOpen={mobileMenuOpen}
+          onCloseMobileMenu={() => setMobileMenuOpen(false)}
+          onOpenProfile={() => setProfileOpen(true)}
+          onOpenFriends={() => {
+            setFriendsModalOpen(true);
+            loadUsers();
+          }}
+          onOpenCreateGroup={() => setCreateGroupOpen(true)}
+          onSelectChannel={selectChannel}
+          getDmChannel={getDmChannel}
+        />
+      )}
+
+      <main
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (canPost && activeChannel) setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDragging(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const f = e.dataTransfer?.files?.[0];
+          if (f && canPost && activeChannel) setDroppedFile(f);
+        }}
+        className="relative overflow-hidden flex-1 flex flex-col min-w-0 bg-[#1d1f35]"
+      >
+        {isDragging && (
+          <div className="absolute inset-3 z-50 rounded-2xl border-2 border-dashed border-indigo-400 bg-gray-900/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2 pointer-events-none">
+            <span className="text-4xl">📥</span>
+            <p className="text-lg font-bold text-white">
+              Drop file to attach to{" "}
+              {activeFriend ? `@${activeFriend.username}` : "Lounge Room"}
+            </p>
+            <p className="text-xs text-gray-400">
+              Photos, videos or documents up to 50 MB
+            </p>
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-indigo-500/15 blur-3xl" />
+          <div className="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="absolute -bottom-28 left-1/3 w-72 h-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        </div>
+
+        <header className="relative z-10 h-12 px-4 flex items-center gap-3 border-b border-[#1f2023] shadow-sm shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === "community") {
+                setProfileOpen(true);
+              } else {
+                setMobileMenuOpen(true);
+              }
+            }}
+            className={`${
+              mode === "messenger" ? "md:hidden" : ""
+            } text-gray-300 hover:text-white text-xl cursor-pointer`}
+            aria-label="Open menu"
+          >
+            ☰
+          </button>
+
+          <h1 className="font-bold text-white truncate">
+            {activeFriend
+              ? activeFriend.username
+              : activeGroup
+              ? `${activeGroup.name} (${activeGroup.members.length} уч.)`
+              : mode === "messenger"
+              ? "Messenger"
+              : "Lounge Room"}
+          </h1>
+
+          {activeFriend && (
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onStartCall({
+                    peer: { id: activeFriend._id, username: activeFriend.username },
+                    isVideo: false,
+                  })
+                }
+                title="Voice call"
+                className="w-9 h-9 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                📞
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onStartCall({
+                    peer: { id: activeFriend._id, username: activeFriend.username },
+                    isVideo: true,
+                  })
+                }
+                title="Video call"
+                className="w-9 h-9 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                📹
+              </button>
+            </div>
+          )}
+        </header>
+
+        {mode === "messenger" && !activeChannel ? (
+          <div className="relative z-10 flex-1 flex items-center justify-center p-6">
+            <div className="px-4 py-2 rounded-full bg-gray-800/80 border border-gray-700/60 text-sm text-gray-300 shadow">
+              Select a chat to start messaging
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 select-text">
+              <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
+                {visiblePosts.map((post) => (
+                  <MessageBubble
+                    key={post._id}
+                    post={post}
+                    currentUser={user}
+                    isDm={isDm}
+                    allUsers={allUsers}
+                    myFriendIds={myFriendIds}
+                    myRequestIds={myRequestIds}
+                    onSelectDm={(userId) => selectChannel(getDmChannel(user.id, userId))}
+                    onAcceptFriend={acceptFriend}
+                    onSendFriendRequest={sendFriendRequest}
+                    onDeletePost={handleDeletePost}
+                  />
+                ))}
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-gray-800">
+              {canPost ? (
+                <MessageInputBar
+                  activeChannel={activeChannel}
+                  activeFriendName={activeFriend?.username || activeGroup?.name}
+                  mode={mode}
+                  externalFile={droppedFile}
+                  onClearExternalFile={() => setDroppedFile(null)}
+                  onSend={handleSendPost}
+                />
+              ) : (
+                <p className="text-center text-sm text-gray-400">
+                  Only admins can post in #{activeChannel}.
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+
+      {profileOpen && (
+        <ProfileDrawer
+          user={user}
+          requestCount={myRequestIds.length}
+          onClose={() => setProfileOpen(false)}
+          onGoHome={onGoHome}
+          onOpenFriends={() => {
+            setFriendsModalOpen(true);
+            loadUsers();
+          }}
+          onOpenSettings={() => setSettingsModalOpen(true)}
+          onLogout={onLogout}
+        />
+      )}
+
+      {friendsModalOpen && (
+        <FriendsModal
+          currentUserId={user.id}
+          allUsers={allUsers}
+          myFriendIds={myFriendIds}
+          myRequestIds={myRequestIds}
+          onClose={() => setFriendsModalOpen(false)}
+          onAccept={acceptFriend}
+          onDecline={declineFriend}
+          onSendRequest={sendFriendRequest}
+          onOpenChat={(friendId) => selectChannel(getDmChannel(user.id, friendId))}
+        />
+      )}
+      
+      {createGroupOpen && (
+        <CreateGroupModal
+          friends={friendsList}
+          onClose={() => setCreateGroupOpen(false)}
+          onCreated={(newGroup) => {
+            setGroups((prev) =>
+              prev.some((g) => g._id === newGroup._id) ? prev : [newGroup, ...prev]
+            );
+            selectChannel(`group:${newGroup._id}`);
+          }}
+        />
+      )}
+
+      {settingsModalOpen && (
+        <SettingsModal
+          user={{ ...user, avatar: me?.avatar }}
+          onAvatarChange={(newAvatar) => {
+            setAllUsers((prev) =>
+              prev.map((u) => (u._id === user.id ? { ...u, avatar: newAvatar } : u))
+            );
+          }}
+          onClose={() => setSettingsModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+};
