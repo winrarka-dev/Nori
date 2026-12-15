@@ -62,13 +62,12 @@ export const FeedPage = ({
     });
   }, [activeChannel]);
 
- useEffect(() => {
+  useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container || posts.length === 0) return;
 
     const lastPost = posts[posts.length - 1];
-    const isMyMessage =
-      lastPost?.author?._id === user.id || lastPost?.author?.id === user.id;
+    const isMyMessage = lastPost?.authorId === user.id;
 
     const isNearBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight < 250;
