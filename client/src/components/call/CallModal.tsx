@@ -51,7 +51,7 @@ const ICE_SERVERS: RTCConfiguration = {
         ]
       : []),
   ],
-}
+};
 
 export const CallModal = ({
   socket,
@@ -67,6 +67,7 @@ export const CallModal = ({
   const [accepted, setAccepted] = useState(!incomingOffer);
   const [micMuted, setMicMuted] = useState(false);
   const [camOff, setCamOff] = useState(!isVideo);
+  const [callSeconds, setCallSeconds] = useState(0);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -151,13 +152,20 @@ export const CallModal = ({
     const queuedLocalCandidates: RTCIceCandidateInit[] = [];
     let isAnswered = false;
 
-    const onCallAnswered = async ({ answer }: { answer: RTCSessionDescriptionInit }) => {
+    const onCallAnswered = async ({
+      answer,
+    }: {
+      answer: RTCSessionDescriptionInit;
+    }) => {
       const pc = pcRef.current;
       if (!pc) return;
       isAnswered = true;
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
       for (const cand of queuedLocalCandidates) {
-        socket.emit("ice_candidate", { toUserId: peerUser.id, candidate: cand });
+        socket.emit("ice_candidate", {
+          toUserId: peerUser.id,
+          candidate: cand,
+        });
       }
       queuedLocalCandidates.length = 0;
 
@@ -170,7 +178,11 @@ export const CallModal = ({
       setStatus("Connected");
     };
 
-    const onIceCandidate = async ({ candidate }: { candidate: RTCIceCandidateInit }) => {
+    const onIceCandidate = async ({
+      candidate,
+    }: {
+      candidate: RTCIceCandidateInit;
+    }) => {
       const pc = pcRef.current;
       if (pc && pc.remoteDescription) {
         try {
@@ -197,7 +209,10 @@ export const CallModal = ({
           pc.onicecandidate = (event) => {
             if (event.candidate) {
               if (isAnswered) {
-                socket.emit("ice_candidate", { toUserId: peerUser.id, candidate: event.candidate });
+                socket.emit("ice_candidate", {
+                  toUserId: peerUser.id,
+                  candidate: event.candidate,
+                });
               } else {
                 queuedLocalCandidates.push(event.candidate);
               }
@@ -213,7 +228,10 @@ export const CallModal = ({
             isVideo,
           });
         } catch (err) {
-          alert("Ошибка вызова: " + (err instanceof Error ? err.message : String(err)));
+          alert(
+            "Ошибка вызова: " +
+              (err instanceof Error ? err.message : String(err))
+          );
           hangUp(false);
         }
       })();
@@ -234,7 +252,18 @@ export const CallModal = ({
     return () => stopSound();
   }, [status, accepted, incomingOffer]);
 
-    const acceptCall = async () => {
+  useEffect(() => {
+    if (status !== "Connected") {
+      setCallSeconds(0);
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setCallSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [status]);
+
+  const acceptCall = async () => {
     if (!incomingOffer) return;
     try {
       setAccepted(true);
@@ -246,7 +275,10 @@ export const CallModal = ({
       pc.onicecandidate = (event) => {
         if (event.candidate) {
           if (isAnswerSent) {
-            socket.emit("ice_candidate", { toUserId: peerUser.id, candidate: event.candidate });
+            socket.emit("ice_candidate", {
+              toUserId: peerUser.id,
+              candidate: event.candidate,
+            });
           } else {
             queuedAnswerCandidates.push(event.candidate);
           }
@@ -270,13 +302,19 @@ export const CallModal = ({
       isAnswerSent = true;
 
       for (const cand of queuedAnswerCandidates) {
-        socket.emit("ice_candidate", { toUserId: peerUser.id, candidate: cand });
+        socket.emit("ice_candidate", {
+          toUserId: peerUser.id,
+          candidate: cand,
+        });
       }
       queuedAnswerCandidates.length = 0;
 
       setStatus("Connected");
     } catch (err) {
-      alert("Не удалось принять звонок: " + (err instanceof Error ? err.message : String(err)));
+      alert(
+        "Не удалось принять звонок: " +
+          (err instanceof Error ? err.message : String(err))
+      );
       hangUp(true);
     }
   };
@@ -297,90 +335,184 @@ export const CallModal = ({
     }
   };
 
+  const formatDuration = (sec: number) => {
+    const m = Math.floor(sec / 60).toString().padStart(2, "0");
+    const s = (sec % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  };
+
   const peerName = peerUser?.username || "User";
+  const isRinging =
+    status === "Incoming call..." ||
+    status === "Calling..." ||
+    status === "Connecting...";
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-gray-900 border border-gray-800 rounded-3xl p-6 text-gray-100 flex flex-col items-center gap-5 shadow-2xl">
-        <div className="text-center">
-          <p className="text-lg font-bold text-white">{peerName}</p>
-          <p className="text-xs text-indigo-400 mt-0.5">{status}</p>
-        </div>
+return (
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div
+        className={`relative overflow-hidden w-full ${
+          isVideo ? "max-w-2xl" : "max-w-sm"
+        } bg-gray-900/95 border border-gray-800 rounded-3xl p-7 text-gray-100 flex flex-col items-center gap-6 shadow-2xl transition-all`}
+      >
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl" />
 
-        <div className="relative w-full aspect-video bg-gray-800 rounded-2xl overflow-hidden flex items-center justify-center">
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            muted
-            className={`w-full h-full object-cover ${isVideo ? "" : "hidden"}`}
-          />
-          <audio ref={remoteAudioRef} autoPlay />
+        <audio ref={remoteAudioRef} autoPlay />
 
-          {!isVideo && (
-            <div className="w-20 h-20 rounded-full bg-indigo-600 flex items-center justify-center text-3xl font-bold uppercase text-white">
-              {peerName[0]}
+        {isVideo ? (
+          <>
+            <div className="relative z-10 w-full flex items-center justify-between">
+              <div>
+                <p className="text-base font-bold text-white">{peerName}</p>
+                <p className="text-xs font-medium text-indigo-400">
+                  {status === "Connected" ? formatDuration(callSeconds) : status}
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-gray-800 text-[11px] font-semibold text-gray-300">
+                Video Call
+              </span>
             </div>
-          )}
 
-          {isVideo && (
-            <video
-              ref={localVideoRef}
-              autoPlay
-              muted
-              playsInline
-              className="absolute bottom-3 right-3 w-28 h-20 rounded-xl object-cover border-2 border-gray-700 bg-gray-900"
-            />
-          )}
-        </div>
+            <div className="relative z-10 w-full aspect-video bg-gray-950 rounded-2xl overflow-hidden border border-gray-800 shadow-inner">
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                className="w-full h-full object-cover"
+              />
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className="absolute bottom-3 right-3 w-32 h-22 rounded-xl object-cover border-2 border-gray-700 bg-gray-900 shadow-lg"
+              />
+            </div>
+          </>
+        ) : (
+          <div className="relative z-10 flex flex-col items-center text-center pt-2">
+            <div className="relative flex items-center justify-center mb-5">
+              {isRinging && (
+                <span className="absolute w-24 h-24 rounded-full bg-indigo-500/30 animate-ping" />
+              )}
+              <div
+                className={`relative w-24 h-24 rounded-full bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-bold uppercase text-white shadow-lg border-2 ${
+                  status === "Connected"
+                    ? "border-emerald-400"
+                    : "border-indigo-400/50"
+                }`}
+              >
+                {peerName[0]}
+              </div>
+            </div>
+
+            <p className="text-xl font-bold text-white">{peerName}</p>
+            <p
+              className={`text-xs font-medium mt-1 px-3 py-1 rounded-full ${
+                status === "Connected"
+                  ? "bg-emerald-500/15 text-emerald-400 font-mono"
+                  : "bg-indigo-500/15 text-indigo-300"
+              }`}
+            >
+              {status === "Connected" ? formatDuration(callSeconds) : status}
+            </p>
+          </div>
+        )}
 
         {!accepted && incomingOffer ? (
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={acceptCall}
-              className="px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer transition-colors"
-            >
-              Accept
-            </button>
-            <button
-              type="button"
-              onClick={() => hangUp(true)}
-              className="px-6 py-3 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold cursor-pointer transition-colors"
-            >
-              Decline
-            </button>
+          <div className="relative z-10 flex items-center gap-6 pt-1">
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={acceptCall}
+                title="Accept"
+                className="w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer shadow-lg shadow-emerald-600/25 transition-transform hover:scale-105"
+              >
+                <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+              </button>
+              <span className="text-[11px] text-gray-400">Accept</span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => hangUp(true)}
+                title="Decline"
+                className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center cursor-pointer shadow-lg shadow-red-600/25 transition-transform hover:scale-105"
+              >
+                <svg className="w-6 h-6 rotate-135" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+              </button>
+              <span className="text-[11px] text-gray-400">Decline</span>
+            </div>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="relative z-10 flex items-center gap-4 pt-1">
             <button
               type="button"
               onClick={toggleMic}
-             className={`px-4 py-2.5 rounded-full text-sm font-medium cursor-pointer transition-colors ${
-                micMuted ? "bg-red-600 text-white" : "bg-gray-800 hover:bg-gray-700 text-gray-200"
+              title={micMuted ? "Unmute" : "Mute"}
+              className={`w-12 h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                micMuted
+                  ? "bg-red-600 text-white"
+                  : "bg-gray-800 hover:bg-gray-700 text-gray-200"
               }`}
             >
-              {micMuted ? "Mic Off" : "Mic On"}
+              {micMuted ? (
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                  <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                  <path d="M5 10v2a7 7 0 0 0 12 5" />
+                  <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" />
+                  <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              )}
             </button>
 
             {isVideo && (
               <button
                 type="button"
                 onClick={toggleCam}
-                className={`px-4 py-2.5 rounded-full text-sm font-medium cursor-pointer transition-colors ${
-                  camOff ? "bg-red-600 text-white" : "bg-gray-800 hover:bg-gray-700 text-gray-200"
+                title={camOff ? "Turn Camera On" : "Turn Camera Off"}
+                className={`w-12 h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                  camOff
+                    ? "bg-red-600 text-white"
+                    : "bg-gray-800 hover:bg-gray-700 text-gray-200"
                 }`}
               >
-                {camOff ? "Cam Off" : "Cam On"}
+                {camOff ? (
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196" />
+                    <path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2" />
+                    <line x1="2" x2="22" y1="2" y2="22" />
+                  </svg>
+                ) : (
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m22 8-6 4 6 4V8Z" />
+                    <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
+                  </svg>
+                )}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => hangUp(true)}
-              className="px-6 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold cursor-pointer transition-colors"
+              title="End Call"
+              className="w-14 h-12 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center cursor-pointer shadow-lg shadow-red-600/25 transition-colors"
             >
-              End Call
+              <svg className="w-6 h-6 rotate-135" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
             </button>
           </div>
         )}
