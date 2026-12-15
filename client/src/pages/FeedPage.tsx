@@ -62,19 +62,23 @@ export const FeedPage = ({
     });
   }, [activeChannel]);
 
-  useEffect(() => {
+ useEffect(() => {
     const container = messagesContainerRef.current;
-    if (!container) return;
+    if (!container || posts.length === 0) return;
+
+    const lastPost = posts[posts.length - 1];
+    const isMyMessage =
+      lastPost?.author?._id === user.id || lastPost?.author?.id === user.id;
 
     const isNearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < 150;
+      container.scrollHeight - container.scrollTop - container.clientHeight < 250;
 
-    if (isNearBottom) {
+    if (isMyMessage || isNearBottom) {
       requestAnimationFrame(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       });
     }
-  }, [posts]);
+  }, [posts, user.id]);
 
 
   const selectChannel = (channel: string) => {
