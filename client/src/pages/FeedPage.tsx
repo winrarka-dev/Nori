@@ -444,7 +444,7 @@ export const FeedPage = ({
 
       {profileOpen && (
         <ProfileDrawer
-          user={user}
+          user={{ ...user, avatar: me?.avatar }}
           requestCount={myRequestIds.length}
           onClose={() => setProfileOpen(false)}
           onGoHome={onGoHome}
@@ -484,17 +484,17 @@ export const FeedPage = ({
         />
       )}
 
-      {settingsModalOpen && (
-        <SettingsModal
-          user={{ ...user, avatar: me?.avatar }}
-          onAvatarChange={(newAvatar) => {
-            setAllUsers((prev) =>
-              prev.map((u) => (u._id === user.id ? { ...u, avatar: newAvatar } : u))
-            );
-          }}
-          onClose={() => setSettingsModalOpen(false)}
-        />
-      )}
+        {settingsModalOpen && (
+          <SettingsModal
+            user={{ ...user, avatar: me?.avatar }}
+            onAvatarChange={(newAvatar) => {
+              setAllUsers((prev) =>
+                prev.map((u) => (u._id === user.id ? { ...u, avatar: newAvatar } : u))
+              );
+            }}
+            onClose={() => setSettingsModalOpen(false)}
+          />
+        )}
     </div>
   );
 };
