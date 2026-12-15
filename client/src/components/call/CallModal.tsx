@@ -68,6 +68,7 @@ export const CallModal = ({
   const [micMuted, setMicMuted] = useState(false);
   const [camOff, setCamOff] = useState(!isVideo);
   const [callSeconds, setCallSeconds] = useState(0);
+  const [minimized, setMinimized] = useState(false);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -347,17 +348,86 @@ export const CallModal = ({
     status === "Calling..." ||
     status === "Connecting...";
 
-return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+  if (minimized) {
+    return (
+      <>
+        <audio ref={remoteAudioRef} autoPlay />
+        <div
+          onClick={() => setMinimized(false)}
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl bg-gray-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center justify-between gap-3 cursor-pointer hover:border-indigo-400 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <div className="w-8 h-8 rounded-full bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-bold uppercase text-white shrink-0">
+              {peerName[0]}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white truncate">{peerName}</p>
+              <p className="text-[11px] text-emerald-400 font-mono">
+                {status === "Connected" ? formatDuration(callSeconds) : status}
+              </p>
+            </div>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-2 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={toggleMic}
+              title={micMuted ? "Unmute" : "Mute"}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+                micMuted
+                  ? "bg-red-600 text-white"
+                  : "bg-gray-800 hover:bg-gray-700 text-gray-200"
+              }`}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMinimized(false)}
+              title="Expand call"
+              className="px-3 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer transition-colors"
+            >
+              Open
+            </button>
+
+            <button
+              type="button"
+              onClick={() => hangUp(true)}
+              title="End Call"
+              className="w-9 h-9 rounded-xl bg-red-600 hover:bg-red-500 text-white flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <svg className="w-4 h-4 rotate-135" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+  return (
+    <div
+      onClick={() => setMinimized(true)}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
+    >
       <div
-        className={`relative overflow-hidden w-full ${
-          isVideo ? "max-w-2xl" : "max-w-sm"
-        } bg-gray-900/95 border border-gray-800 rounded-3xl p-7 text-gray-100 flex flex-col items-center gap-6 shadow-2xl transition-all`}
+        onClick={(e) => e.stopPropagation()}
+        className={`relative overflow-hidden w-full cursor-default ${
+          isVideo ? "max-w-3xl" : "max-w-md"
+        } bg-gray-900/95 border border-gray-800 rounded-3xl p-9 text-gray-100 flex flex-col items-center gap-6 shadow-2xl transition-all`}
       >
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl" />
 
         <audio ref={remoteAudioRef} autoPlay />
-
         {isVideo ? (
           <>
             <div className="relative z-10 w-full flex items-center justify-between">
