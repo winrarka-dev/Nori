@@ -118,7 +118,8 @@ export const SettingsModal = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl min-h-96 bg-gray-900 border border-gray-800 rounded-2xl text-gray-100 flex flex-col sm:flex-row overflow-hidden shadow-2xl"
+        className="w-full max-w-4xl min-h-[540px] bg-gray-900 border border-gray-800 rounded-2xl text-gray-100 flex flex-col sm:flex-row overflow-hidden shadow-2xl"
+
       >
         {/* Левая колонка вкладок */}
         <aside className="w-full sm:w-52 bg-gray-950/60 border-b sm:border-b-0 sm:border-r border-gray-800 p-4 flex flex-col gap-1.5 shrink-0">
