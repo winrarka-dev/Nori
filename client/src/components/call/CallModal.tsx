@@ -416,8 +416,8 @@ export const CallModal = ({
   }
   return (
     <div
-      onClick={() => setMinimized(false)}
-      className="fixed top-0.5 left-1/2 md:left-[calc(50%+160px)] -translate-x-1/2 z-50 h-11 w-[90%] max-w-md bg-gray-900/95 backdrop-blur-md border-b border-x border-indigo-500/30 rounded-b-2xl px-3.5 shadow-xl flex items-center justify-between gap-2.5 cursor-pointer hover:border-indigo-400/60 transition-all"
+      onClick={() => setMinimized(true)}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
     >
       <div
         onClick={(e) => e.stopPropagation()}
