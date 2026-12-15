@@ -119,12 +119,10 @@ export const SettingsModal = ({
       <div
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl min-h-135 bg-gray-900 border border-gray-800 rounded-2xl text-gray-100 flex flex-col sm:flex-row overflow-hidden shadow-2xl"
-
       >
-        {/* Левая колонка вкладок */}
-        <aside className="w-full sm:w-52 bg-gray-950/60 border-b sm:border-b-0 sm:border-r border-gray-800 p-4 flex flex-col gap-1.5 shrink-0">
+        <aside className="w-full sm:w-64 bg-gray-950/60 border-b sm:border-b-0 sm:border-r border-gray-800 p-4 flex flex-col gap-1.5 shrink-0">
           <p className="text-[11px] uppercase tracking-wider text-gray-500 font-bold px-2.5 pb-1">
-            Настройки
+            Settings
           </p>
 
           <button
@@ -137,7 +135,7 @@ export const SettingsModal = ({
             }`}
           >
             <span>👤</span>
-            <span>Профиль</span>
+            <span>Profile</span>
           </button>
 
           <button
@@ -150,16 +148,15 @@ export const SettingsModal = ({
             }`}
           >
             <span>🔔</span>
-            <span>Звонки и рингтон</span>
+            <span>Calls & Ringtone</span>
           </button>
         </aside>
 
-        {/* Правая панель содержимого */}
-        <div className="flex-1 p-6 flex flex-col justify-between">
+        <div className="flex-1 p-8 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-5">
               <h2 className="font-bold text-base text-white">
-                {activeTab === "profile" ? "Профиль и аватарка" : "Звонки и рингтон"}
+                {activeTab === "profile" ? "Profile & Avatar" : "Calls & Ringtone"}
               </h2>
               <button
                 type="button"
@@ -190,8 +187,8 @@ export const SettingsModal = ({
                     <p className="text-xs text-gray-400 truncate">{user.email}</p>
                     <p className="text-[11px] text-gray-500 mt-1">
                       {avatarUrl
-                        ? "Установлено фото профиля"
-                        : "Используется стандартная буква имени"}
+                        ? "Custom profile photo is set"
+                        : "Using default initial letter"}
                     </p>
                   </div>
                 </div>
@@ -211,7 +208,7 @@ export const SettingsModal = ({
                     onClick={() => avatarFileRef.current?.click()}
                     className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white cursor-pointer transition-colors"
                   >
-                    {uploadingAvatar ? "Загрузка..." : "Загрузить фото профиля"}
+                    {uploadingAvatar ? "Uploading..." : "Upload Profile Photo"}
                   </button>
 
                   {avatarUrl && (
@@ -220,7 +217,7 @@ export const SettingsModal = ({
                       onClick={() => saveAvatarToServer(null)}
                       className="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-red-600/80 text-sm font-medium text-gray-300 hover:text-white cursor-pointer transition-colors"
                     >
-                      Убрать фото (оставить букву)
+                      Remove Photo (Use Initial)
                     </button>
                   )}
                 </div>
@@ -228,14 +225,14 @@ export const SettingsModal = ({
             ) : (
               <div className="flex flex-col gap-3">
                 <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
-                  Мелодия входящего звонка
+                  Incoming Call Ringtone
                 </p>
 
                 <div className="p-3.5 rounded-xl bg-gray-800/80 border border-gray-700 flex items-center justify-between gap-2">
                   <span className="text-sm text-gray-200 truncate">
                     {ringtoneUrl
-                      ? "Пользовательская звуковая дорожка"
-                      : "Стандартный синтезированный сигнал"}
+                      ? "Custom audio track"
+                      : "Default synthesized ringtone"}
                   </span>
 
                   <button
@@ -243,7 +240,7 @@ export const SettingsModal = ({
                     onClick={togglePreview}
                     className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer shrink-0"
                   >
-                    {testing ? "Стоп" : "Тест"}
+                    {testing ? "Stop" : "Test"}
                   </button>
                 </div>
 
@@ -263,8 +260,8 @@ export const SettingsModal = ({
                     className="flex-1 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-sm font-medium text-white cursor-pointer transition-colors"
                   >
                     {uploadingRingtone
-                      ? "Загрузка..."
-                      : "Загрузить собственную мелодию (.mp3)"}
+                      ? "Uploading..."
+                      : "Upload Custom Ringtone (.mp3)"}
                   </button>
 
                   {ringtoneUrl && (
@@ -273,7 +270,7 @@ export const SettingsModal = ({
                       onClick={resetDefaultRingtone}
                       className="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-red-600/80 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer transition-colors"
                     >
-                      Сбросить
+                      Reset
                     </button>
                   )}
                 </div>
