@@ -1,3 +1,5 @@
+import { API_URL } from "../../config"
+
 interface ProfileDrawerProps {
   user: { id: string; email: string; username: string; avatar?: string | null }
   requestCount: number
@@ -27,15 +29,15 @@ export const ProfileDrawer = ({
           <div className="flex items-start justify-between gap-2 pb-4 border-b border-gray-800">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-lg font-bold text-white uppercase shrink-0">
-                  {user.avatar ? (
+                {user.avatar ? (
                   <img
-                    src={user.avatar}
+                    src={user.avatar.startsWith("http") ? user.avatar : `${API_URL}${user.avatar}`}
                     alt={user.username}
-                    className="w-12 h-12 rounded-full object-cover border border-indigo-500 shrink-0"
+                    className="w-11 h-11 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-lg font-bold text-white uppercase shrink-0">
-                    {user.username[0]}
+                  <div className="w-11 h-11 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-white shrink-0">
+                    {user.username?.[0]?.toUpperCase()}
                   </div>
                 )}
               </div>
