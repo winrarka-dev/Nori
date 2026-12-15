@@ -327,6 +327,13 @@ export const FeedPage = ({
         )}
 
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='140' height='140' viewBox='0 0 120 120' xmlns='http://w3.org fill='none' stroke='%23a5b4fc' stroke-width='1.5' stroke-opacity='0.14' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 25h18a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H26l-6 5v-5a4 4 0 0 1-4-4V29a4 4 0 0 1 4-4z'/%3E%3Cpath d='M82 22l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z'/%3E%3Ccircle cx='30' cy='85' r='8'/%3E%3Cpath d='M30 81v4l3 2'/%3E%3Cpath d='M78 78a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01'/%3E%3Cpath d='M56 52c2-3 6-3 8 0s6 3 8 0'/%3E%3C/g%3E%3C/svg%3E")`,
+              backgroundSize: "140px 140px",
+            }}
+          />
           <div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-indigo-500/15 blur-3xl" />
           <div className="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl" />
           <div className="absolute -bottom-28 left-1/3 w-72 h-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
