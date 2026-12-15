@@ -53,7 +53,29 @@ export const FeedPage = ({
 
   const activeChannelRef = useRef(activeChannel);
   activeChannelRef.current = activeChannel;
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    });
+  }, [activeChannel]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const isNearBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight < 150;
+
+    if (isNearBottom) {
+      requestAnimationFrame(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  }, [posts]);
+
 
   const selectChannel = (channel: string) => {
     setActiveChannel(channel);
@@ -374,7 +396,7 @@ export const FeedPage = ({
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 select-text">
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 select-text">
               <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
                 {visiblePosts.map((post) => (
                   <MessageBubble
@@ -394,6 +416,7 @@ export const FeedPage = ({
                 <div ref={messagesEndRef} />
               </div>
             </div>
+
 
             <div className="p-4 border-t border-gray-800">
               {canPost ? (
