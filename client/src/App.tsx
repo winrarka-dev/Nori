@@ -42,6 +42,7 @@ const App = () => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null);
+  const [callMinimized, setCallMinimized] = useState(false);
 
   const navigate = (nextRoute: AppRoute) => {
     if (window.location.pathname !== nextRoute) {
@@ -108,6 +109,7 @@ const App = () => {
     localStorage.removeItem("token");
     setUser(null);
     setActiveCall(null);
+    setCallMinimized(false);
     navigate("/");
   };
 
@@ -165,9 +167,9 @@ const App = () => {
           onlineIds={onlineIds}
           onStartCall={setActiveCall}
           onLogout={handleLogout}
-          onAvatarChange={(newAvatar) =>
-            setUser((prev) => (prev ? { ...prev, avatar: newAvatar } : prev))
-          }
+          activeCall={activeCall}
+          callMinimized={callMinimized}
+          onExpandCall={() => setCallMinimized(false)}
           mode={route === "/lounge" ? "community" : "messenger"}
           onGoHome={() => navigate("/")}
         />
@@ -180,7 +182,12 @@ const App = () => {
           peerUser={activeCall.peer}
           isVideo={activeCall.isVideo}
           incomingOffer={activeCall.offer}
-          onClose={() => setActiveCall(null)}
+          minimized={callMinimized}
+          onMinimize={() => setCallMinimized(true)}
+          onClose={() => {
+            setActiveCall(null);
+            setCallMinimized(false);
+          }}
         />
       )}
     </>

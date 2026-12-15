@@ -14,14 +14,16 @@ const getDmChannel = (idA: string, idB: string) =>
   `dm:${[idA, idB].sort().join("_")}`;
 
 interface FeedPageProps {
-  user: { id: string; email: string; username: string; role?: string };
+  user: { id: string; email: string; username: string; role?: string; avatar?: string | null };
   socket: Socket | null;
   onlineIds: string[];
   onStartCall: (call: ActiveCallState) => void;
-  onAvatarChange: (newAvatar: string | null) => void;
   onLogout: () => void;
   mode: "messenger" | "community";
   onGoHome: () => void;
+  activeCall?: { peer: { id: string; username: string }; isVideo: boolean } | null;
+  callMinimized?: boolean;
+  onExpandCall?: () => void;
 }
 
 export const FeedPage = ({
@@ -32,6 +34,9 @@ export const FeedPage = ({
   onLogout,
   mode,
   onGoHome,
+  activeCall,
+  callMinimized,
+  onExpandCall,
 }: FeedPageProps) => {
   const [activeChannel, setActiveChannel] = useState<string>(() => {
     if (mode === "community") return "general";
@@ -370,6 +375,24 @@ export const FeedPage = ({
               ? "Messenger"
               : "Lounge Room"}
           </h1>
+          
+          {activeCall && callMinimized && (
+            <div
+              onClick={onExpandCall}
+              className="flex-1 mx-2 h-8 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span className="text-xs font-semibold text-emerald-300 truncate">
+                  In call with {activeCall.peer.username}
+                </span>
+              </div>
+              <span className="text-[11px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-lg shrink-0">
+                Return
+              </span>
+            </div>
+          )}
+
 
            {activeFriend && (
             <div className="ml-auto flex items-center gap-2">
