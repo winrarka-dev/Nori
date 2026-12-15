@@ -18,6 +18,7 @@ interface FeedPageProps {
   socket: Socket | null;
   onlineIds: string[];
   onStartCall: (call: ActiveCallState) => void;
+  onAvatarChange: (newAvatar: string | null) => void;
   onLogout: () => void;
   mode: "messenger" | "community";
   onGoHome: () => void;

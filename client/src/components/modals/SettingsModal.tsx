@@ -15,12 +15,10 @@ export const SettingsModal = ({
 }: SettingsModalProps) => {
   const [activeTab, setActiveTab] = useState<"profile" | "ringtone">("profile");
 
-  // Состояние аватарки
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatar || null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
 
-  // Состояние рингтона
   const [ringtoneUrl, setRingtoneUrl] = useState<string | null>(getCustomRingtone());
   const [uploadingRingtone, setUploadingRingtone] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -176,7 +174,7 @@ export const SettingsModal = ({
                 <div className="flex items-center gap-4 p-4 rounded-2xl bg-gray-800/60 border border-gray-800">
                   {avatarUrl ? (
                     <img
-                      src={avatarUrl}
+                      src={avatarUrl.startsWith("http") ? avatarUrl : `${API_URL}${avatarUrl}`}
                       alt={user.username}
                       className="w-18 h-18 rounded-full object-cover border-2 border-indigo-500 shrink-0"
                     />

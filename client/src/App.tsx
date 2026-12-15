@@ -12,6 +12,7 @@ interface User {
   email: string;
   username: string;
   role?: string;
+  avatar?: string | null;
 }
 
 export interface ActiveCallState {
@@ -164,6 +165,9 @@ const App = () => {
           onlineIds={onlineIds}
           onStartCall={setActiveCall}
           onLogout={handleLogout}
+          onAvatarChange={(newAvatar) =>
+            setUser((prev) => (prev ? { ...prev, avatar: newAvatar } : prev))
+          }
           mode={route === "/lounge" ? "community" : "messenger"}
           onGoHome={() => navigate("/")}
         />
