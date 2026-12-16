@@ -34,7 +34,7 @@ export const startCallSound = (type: "incoming" | "outgoing"): (() => void) => {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AudioCtx();
-
+  
   const playTone = (freqs: number[], durationSec: number) => {
     const now = ctx.currentTime;
     freqs.forEach((freq, idx) => {
@@ -54,14 +54,20 @@ export const startCallSound = (type: "incoming" | "outgoing"): (() => void) => {
     });
   };
 
-  const trigger = () => {
+  const unlockAudio = () => {
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
+  };
+  window.addEventListener("pointerdown", unlockAudio, { once: true });
+  window.addEventListener("keydown", unlockAudio, { once: true });
+
+  const trigger = () => {
+    if (ctx.state !== "running") return;
     if (type === "incoming") {
-      playTone([587.33, 880], 0.35); 
+      playTone([587.33, 880], 0.35);
     } else {
-      playTone([440], 0.45); 
+      playTone([440], 0.45);
     }
   };
 
@@ -70,6 +76,8 @@ export const startCallSound = (type: "incoming" | "outgoing"): (() => void) => {
 
   return () => {
     clearInterval(interval);
+    window.removeEventListener("pointerdown", unlockAudio);
+    window.removeEventListener("keydown", unlockAudio);
     ctx.close().catch(() => {});
   };
 };

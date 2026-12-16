@@ -43,16 +43,6 @@ const ICE_SERVERS: RTCConfiguration = {
             credential: TURN_CREDENTIAL,
           },
           {
-            urls: "turn:europe.relay.metered.ca:80?transport=tcp",
-            username: TURN_USERNAME,
-            credential: TURN_CREDENTIAL,
-          },
-          {
-            urls: "turn:europe.relay.metered.ca:443",
-            username: TURN_USERNAME,
-            credential: TURN_CREDENTIAL,
-          },
-          {
             urls: "turns:europe.relay.metered.ca:443?transport=tcp",
             username: TURN_USERNAME,
             credential: TURN_CREDENTIAL,
