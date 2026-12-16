@@ -9,6 +9,7 @@ import { MessageBubble, type ChatPost } from "../components/chat/MessageBubble";
 import { CreateGroupModal, type ChatGroup } from "../components/modals/CreateGroupModal";
 import type { ActiveCallState } from "../App";
 import { API_URL } from "../config";
+import { getChatWallpaper, type ChatWallpaperSettings } from "../utils/chatWallpaper";
 
 const getDmChannel = (idA: string, idB: string) =>
   `dm:${[idA, idB].sort().join("_")}`;
@@ -63,6 +64,13 @@ export const FeedPage = ({
   activeChannelRef.current = activeChannel;
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [wallpaper, setWallpaper] = useState<ChatWallpaperSettings>(getChatWallpaper());
+
+  useEffect(() => {
+    const syncWallpaper = () => setWallpaper(getChatWallpaper());
+    window.addEventListener("nori_wallpaper_changed", syncWallpaper);
+    return () => window.removeEventListener("nori_wallpaper_changed", syncWallpaper);
+  }, []);
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -492,7 +500,22 @@ export const FeedPage = ({
           </div>
         ) : (
           <>
-            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 select-text">
+            <div
+              ref={messagesContainerRef}
+              style={{
+                background:
+                  wallpaper.type === "preset"
+                    ? wallpaper.value
+                    : wallpaper.type === "image"
+                    ? `linear-gradient(rgba(17,24,39,${wallpaper.dim / 100}), rgba(17,24,39,${wallpaper.dim / 100})), url(${
+                        wallpaper.value.startsWith("http") || wallpaper.value.startsWith("data:")
+                          ? wallpaper.value
+                          : `${API_URL}${wallpaper.value}`
+                      }) center/cover no-repeat`
+                    : undefined,
+              }}
+              className="flex-1 overflow-y-auto p-4 sm:p-6 select-text transition-all"
+            >
               <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
                 {visiblePosts.map((post) => (
                   <MessageBubble
