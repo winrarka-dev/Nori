@@ -43,8 +43,8 @@ export const MessengerSidebar = ({
     >
       <aside
         style={themeBg ? { backgroundColor: themeBg } : undefined}
-        className={`w-60 flex flex-col justify-between transition-colors ${
-          themeBg ? "border-r border-white/10 brightness-110" : "bg-gray-800"
+        className={`w-18 flex flex-col items-center py-3 gap-3 shrink-0 transition-colors ${
+          themeBg ? "" : "bg-gray-900"
         }`}
       >
         <button
@@ -135,7 +135,12 @@ export const MessengerSidebar = ({
         </div>
       </aside>
 
-      <aside className="w-60 bg-gray-800 flex flex-col justify-between">
+      <aside 
+        style={themeBg ? { backgroundColor: themeBg } : undefined}
+        className={`w-60 flex flex-col justify-between transition-colors ${
+          themeBg ? "border-r border-white/10 brightness-110" : "bg-gray-800"
+        }`}
+      >
         <div className="overflow-y-auto">
           <div className="h-12 px-4 flex items-center justify-between border-b border-[#1f2023] font-bold text-white shadow-sm">
             <span>Direct Messages</span>
