@@ -85,6 +85,19 @@ export const FeedPage = ({
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
 
   const [posts, setPosts] = useState<ChatPost[]>([]);
+  const [replyToPost, setReplyToPost] = useState<{ id: string; authorName: string; text: string } | null>(null);
+  const [editingPost, setEditingPost] = useState<{ id: string; text: string } | null>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+
+  const handleJumpToMessage = (targetId: string) => {
+    const el = document.getElementById(`msg-${targetId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedPostId(targetId);
+    window.setTimeout(() => {
+      setHighlightedPostId((prev) => (prev === targetId ? null : prev));
+    }, 2000);
+  };
   const [typingByChannel, setTypingByChannel] = useState<
     Record<string, { userId: string; username: string }>
   >({});
@@ -271,16 +284,24 @@ export const FeedPage = ({
       });
     };
 
+    const handlePostEdited = ({ postId, text }: { postId: string; text: string }) => {
+      setPosts((prev) =>
+        prev.map((p) => (p._id === postId ? { ...p, text, edited: true } : p))
+      );
+    };
+
     socket.on("new_post", handleNewPost);
     socket.on("post_deleted", handlePostDeleted);
     socket.on("group_created", handleGroupCreated);
     socket.on("user_typing", handleUserTyping);
+    socket.on("post_edited", handlePostEdited);
 
     return () => {
       socket.off("new_post", handleNewPost);
       socket.off("post_deleted", handlePostDeleted);
       socket.off("group_created", handleGroupCreated);
       socket.off("user_typing", handleUserTyping);
+      socket.off("post_edited", handlePostEdited);
     };
   }, [socket, user.id, groups]);
 
@@ -313,7 +334,7 @@ export const FeedPage = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mode, activeChannel]);
 
-  const handleSendPost = ({
+const handleSendPost = ({
     text,
     title,
     attachment,
@@ -329,7 +350,14 @@ export const FeedPage = ({
       title,
       text,
       attachment,
+      replyTo: replyToPost,
     });
+    setReplyToPost(null);
+  };
+  
+  const handleSaveEdit = (postId: string, newText: string) => {
+    socket?.emit("edit_post", { postId, userId: user.id, text: newText });
+    setEditingPost(null);
   };
 
   const handleDeletePost = (postId: string) => {
@@ -649,6 +677,20 @@ export const FeedPage = ({
                           myFriendIds={myFriendIds}
                           myRequestIds={myRequestIds}
                           myBubbleClass={activeTheme.bubbleClass}
+                          isHighlighted={highlightedPostId === post._id}
+                          onReply={(target) => {
+                            setEditingPost(null);
+                            setReplyToPost({
+                              id: target._id,
+                              authorName: target.authorName,
+                              text: target.text || target.attachment?.name || "Media",
+                            });
+                          }}
+                          onEdit={(target) => {
+                            setReplyToPost(null);
+                            setEditingPost({ id: target._id, text: target.text });
+                          }}
+                          onJumpToMessage={handleJumpToMessage}
                           onSelectDm={(userId) => selectChannel(getDmChannel(user.id, userId))}
                           onAcceptFriend={acceptFriend}
                           onSendFriendRequest={sendFriendRequest}
@@ -718,6 +760,13 @@ export const FeedPage = ({
                       });
                     }
                   }}
+                  replyTo={replyToPost}
+                  editingPost={editingPost}
+                  onCancelReplyOrEdit={() => {
+                    setReplyToPost(null);
+                    setEditingPost(null);
+                  }}
+                  onSaveEdit={handleSaveEdit}
                   onSend={handleSendPost}
                 />
               ) : (

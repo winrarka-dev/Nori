@@ -350,17 +350,42 @@ io.on("connection", (socket) => {
     })
   })
 
-  socket.on("send_post", async (data) => {
-    if (!data.text?.trim() && !data.attachment) return;
-    const savedPost = await createPost({
-      channel: data.channel,
-      authorId: data.authorId,
-      authorName: data.authorName,
-      title: data.title?.trim() || "",
-      text: data.text?.trim() || "",
-      attachment: data.attachment || null,
-    })
-    io.emit("new_post", savedPost);
+  socket.on("send_post", async ({ channel, authorId, authorName, title, text, attachment, replyTo }) => {
+    try {
+      const post = {
+        channel,
+        authorId,
+        authorName,
+        title: title || "",
+        text: text || "",
+        attachment: attachment || null,
+        replyTo: replyTo || null,
+        edited: false,
+        createdAt: new Date().toISOString(),
+      };
+      const result = await getDB().collection("posts").insertOne(post);
+      io.emit("new_post", { ...post, _id: result.insertedId.toString() });
+    } catch (err) {
+      console.error("Failed to save post:", err);
+    }
+  })
+
+  socket.on("edit_post", async ({ postId, userId, text }) => {
+    try {
+      if (!ObjectId.isValid(postId) || !text?.trim()) return;
+      const cleanText = text.trim();
+      const res = await getDB()
+        .collection("posts")
+        .updateOne(
+          { _id: new ObjectId(postId), authorId: userId },
+          { $set: { text: cleanText, edited: true } }
+        );
+      if (res.modifiedCount > 0) {
+        io.emit("post_edited", { postId, text: cleanText });
+      }
+    } catch (err) {
+      console.error("Failed to edit post:", err);
+    }
   })
 
   socket.on("delete_post", async (postId: string) => {

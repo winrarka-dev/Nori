@@ -17,6 +17,10 @@ interface MessageInputBarProps {
   externalFile?: File | null;
   onClearExternalFile?: () => void;
   onTyping?: (isTyping: boolean) => void;
+  replyTo?: { id: string; authorName: string; text: string } | null;
+  editingPost?: { id: string; text: string } | null;
+  onCancelReplyOrEdit?: () => void;
+  onSaveEdit?: (postId: string, newText: string) => void;
   onSend: (payload: { text: string; title: string; attachment?: Attachment }) => void;
 }
 
@@ -27,6 +31,10 @@ export const MessageInputBar = ({
   externalFile,
   onClearExternalFile,
   onTyping,
+  replyTo,
+  editingPost,
+  onCancelReplyOrEdit,
+  onSaveEdit,
   onSend,
 }: MessageInputBarProps) => {
   const [text, setText] = useState("");
@@ -64,6 +72,12 @@ export const MessageInputBar = ({
     }
   }, [externalFile]);
 
+    useEffect(() => {
+    if (editingPost) {
+      setText(editingPost.text);
+    }
+  }, [editingPost]);
+
   const uploadBlob = async (blob: Blob, filename: string): Promise<Attachment | undefined> => {
     const formData = new FormData();
     formData.append("file", blob, filename);
@@ -82,6 +96,16 @@ export const MessageInputBar = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (editingPost) {
+      if (text.trim()) {
+        onSaveEdit?.(editingPost.id, text.trim());
+      }
+      setText("");
+      onCancelReplyOrEdit?.();
+      return;
+    }
+
     if ((!text.trim() && !file) || uploading) return;
 
     setUploading(true);
@@ -292,6 +316,29 @@ export const MessageInputBar = ({
           placeholder="News headline..."
           className="w-full bg-gray-800 text-white font-semibold px-4 py-2 rounded-xl outline-none"
         />
+      )}
+
+      {(replyTo || editingPost) && (
+        <div className="flex items-center justify-between bg-gray-800/95 border-l-2 border-indigo-400 px-3.5 py-1.5 rounded-xl text-xs">
+          <div className="min-w-0">
+            <p className="font-bold text-indigo-300">
+              {editingPost ? "Editing message" : `Replying to ${replyTo?.authorName}`}
+            </p>
+            <p className="text-gray-300 truncate">
+              {editingPost ? editingPost.text : replyTo?.text}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (editingPost) setText("");
+              onCancelReplyOrEdit?.();
+            }}
+            className="text-gray-400 hover:text-red-400 ml-3 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {file && (
