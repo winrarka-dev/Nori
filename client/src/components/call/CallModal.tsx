@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { startCallSound } from "../../utils/ringtone";
+import { getAudioConstraints, applySpeakerDevice, getSelectedMicId } from "../../utils/audioDevices";
 
 export interface IncomingCallData {
   fromUserId: string;
@@ -72,6 +73,7 @@ export const CallModal = ({
   );
   const [accepted, setAccepted] = useState(!incomingOffer);
   const [micMuted, setMicMuted] = useState(false);
+  const [deafened, setDeafened] = useState(false);
   const [camOff, setCamOff] = useState(!isVideo);
   const [callSeconds, setCallSeconds] = useState(0);
 
@@ -102,12 +104,12 @@ export const CallModal = ({
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: getAudioConstraints(),
         video: isVideo,
       });
     } catch {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: getAudioConstraints() });
       } catch (err) {
         console.warn("Микрофон/камера недоступны:", err);
       }
@@ -118,7 +120,7 @@ export const CallModal = ({
       localVideoRef.current.srcObject = stream;
     }
 
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+    const pc = new RTCPeerConnection(ICE_SERVERS)
     pcRef.current = pc;
 
     if (stream) {
@@ -128,17 +130,18 @@ export const CallModal = ({
     pc.ontrack = (event) => {
       const remoteStream = event.streams[0] || new MediaStream([event.track]);
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = remoteStream;
+        remoteVideoRef.current.srcObject = remoteStream
       }
       if (remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = remoteStream;
-        remoteAudioRef.current.play().catch(() => {});
+        remoteAudioRef.current.srcObject = remoteStream
+        applySpeakerDevice(remoteAudioRef.current)
+        remoteAudioRef.current.play().catch(() => {})
       }
     };
 
     pc.oniceconnectionstatechange = () => {
       if (pc.iceConnectionState === "failed") {
-        setStatus("Ошибка TURN (проверь консоль F12)");
+        setStatus("Ошибка TURN (проверь консоль F12)")
       }
     };
 
@@ -331,10 +334,18 @@ export const CallModal = ({
   };
 
   const toggleMic = () => {
+    if (getSelectedMicId() === "none") return;
     const track = localStreamRef.current?.getAudioTracks()[0];
     if (track) {
-      track.enabled = !track.enabled;
-      setMicMuted(!track.enabled);
+      const nextEnabled = !track.enabled;
+      track.enabled = nextEnabled;
+      setMicMuted(!nextEnabled);
+
+      if (nextEnabled && deafened) {
+        setDeafened(false);
+        if (remoteAudioRef.current) remoteAudioRef.current.muted = false;
+        if (remoteVideoRef.current) remoteVideoRef.current.muted = false;
+      }
     }
   };
 
@@ -343,6 +354,28 @@ export const CallModal = ({
     if (track) {
       track.enabled = !track.enabled;
       setCamOff(!track.enabled);
+    }
+  };
+  const toggleDeafen = () => {
+    const nextDeaf = !deafened;
+    setDeafened(nextDeaf);
+
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.muted = nextDeaf;
+    }
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.muted = nextDeaf;
+    }
+
+    const audioTrack = localStreamRef.current?.getAudioTracks()[0];
+    if (nextDeaf) {
+      if (audioTrack) audioTrack.enabled = false;
+      setMicMuted(true);
+    } else {
+      if (audioTrack && getSelectedMicId() !== "none") {
+        audioTrack.enabled = true;
+        setMicMuted(false);
+      }
     }
   };
 
@@ -493,6 +526,30 @@ export const CallModal = ({
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              )}
+            </button>
+             <button
+              type="button"
+              onClick={toggleDeafen}
+              title={deafened ? "Unmute Audio" : "Mute Audio"}
+              className={`w-12 h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                deafened
+                  ? "bg-red-600 text-white"
+                  : "bg-gray-800 hover:bg-gray-700 text-gray-200"
+              }`}
+            >
+              {deafened ? (
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                  <line x1="22" x2="16" y1="9" y2="15" />
+                  <line x1="16" x2="22" y1="9" y2="15" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                 </svg>
               )}
             </button>

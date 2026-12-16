@@ -1,10 +1,16 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { getCustomRingtone, setCustomRingtone, startCallSound } from "../../utils/ringtone"
+import {
+  getSelectedMicId,
+  setSelectedMicId,
+  getSelectedSpeakerId,
+  setSelectedSpeakerId,
+} from "../../utils/audioDevices"
 import { API_URL } from "../../config"
 
 interface SettingsModalProps {
-  user: { id: string; username: string; email: string; avatar?: string | null };
-  onAvatarChange: (newAvatar: string | null) => void;
+  user: { id: string; username: string; email: string; avatar?: string | null }
+  onAvatarChange: (newAvatar: string | null) => void
   onClose: () => void;
 }
 
@@ -15,19 +21,95 @@ export const SettingsModal = ({
 }: SettingsModalProps) => {
   const [activeTab, setActiveTab] = useState<"profile" | "ringtone">("profile");
 
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatar || null);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const avatarFileRef = useRef<HTMLInputElement | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatar || null)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const avatarFileRef = useRef<HTMLInputElement | null>(null)
 
-  const [ringtoneUrl, setRingtoneUrl] = useState<string | null>(getCustomRingtone());
-  const [uploadingRingtone, setUploadingRingtone] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const stopTestRef = useRef<(() => void) | null>(null);
-  const ringtoneFileRef = useRef<HTMLInputElement | null>(null);
+  const [ringtoneUrl, setRingtoneUrl] = useState<string | null>(getCustomRingtone())
+  const [uploadingRingtone, setUploadingRingtone] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const stopTestRef = useRef<(() => void) | null>(null)
+  const ringtoneFileRef = useRef<HTMLInputElement | null>(null)
+
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([])
+  const [speakers, setSpeakers] = useState<MediaDeviceInfo[]>([])
+  const [selectedMic, setSelectedMic] = useState<string>(getSelectedMicId())
+  const [selectedSpeaker, setSelectedSpeaker] = useState<string>(getSelectedSpeakerId())
+  const [testingMic, setTestingMic] = useState(false)
+  const [micLevel, setMicLevel] = useState(0)
+  const stopMicTestRef = useRef<(() => void) | null>(null)
+
+  const loadDevices = async (askPermission = false) => {
+    try {
+      if (askPermission) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        tempStream.getTracks().forEach((t) => t.stop())
+      }
+      const devices = await navigator.mediaDevices.enumerateDevices()
+      setMics(devices.filter((d) => d.kind === "audioinput"))
+      setSpeakers(devices.filter((d) => d.kind === "audiooutput"))
+    } catch {
+
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "ringtone") {
+      loadDevices(false);
+    }
+    return () => {
+      stopMicTestRef.current?.();
+      stopMicTestRef.current = null;
+      setTestingMic(false);
+      setMicLevel(0);
+    };
+  }, [activeTab]);
 
   const handleClose = () => {
     stopTestRef.current?.();
+    stopMicTestRef.current?.();
     onClose();
+  };
+
+  const toggleMicTest = async () => {
+    if (testingMic) {
+      stopMicTestRef.current?.();
+      stopMicTestRef.current = null;
+      setTestingMic(false);
+      setMicLevel(0);
+      return;
+    }
+
+    if (selectedMic === "none") return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: selectedMic ? { deviceId: { ideal: selectedMic } } : true,
+      });
+      await loadDevices(false);
+
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const interval = window.setInterval(() => {
+        analyser.getByteFrequencyData(dataArray);
+        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+        setMicLevel(Math.min(100, Math.round((avg / 110) * 100)));
+      }, 60);
+
+      stopMicTestRef.current = () => {
+        clearInterval(interval);
+        audioCtx.close();
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      setTestingMic(true);
+    } catch {
+      alert("Could not access microphone");
+    }
   };
 
   const saveAvatarToServer = async (url: string | null) => {
@@ -125,7 +207,7 @@ export const SettingsModal = ({
             Settings
           </p>
 
-           <button
+          <button
             type="button"
             onClick={() => setActiveTab("profile")}
             className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center gap-2.5 ${
@@ -154,15 +236,15 @@ export const SettingsModal = ({
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            <span>Calls & Ringtone</span>
+            <span>Calls & Audio</span>
           </button>
         </aside>
 
-        <div className="flex-1 p-8 flex flex-col justify-between">
+        <div className="flex-1 p-8 flex flex-col justify-between overflow-y-auto">
           <div>
             <div className="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-5">
               <h2 className="font-bold text-base text-white">
-                {activeTab === "profile" ? "Profile & Avatar" : "Calls & Ringtone"}
+                {activeTab === "profile" ? "Profile & Avatar" : "Calls & Audio Devices"}
               </h2>
               <button
                 type="button"
@@ -229,56 +311,144 @@ export const SettingsModal = ({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col gap-3">
-                <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
-                  Incoming Call Ringtone
-                </p>
+              <div className="flex flex-col gap-5">
 
-                <div className="p-3.5 rounded-xl bg-gray-800/80 border border-gray-700 flex items-center justify-between gap-2">
-                  <span className="text-sm text-gray-200 truncate">
-                    {ringtoneUrl
-                      ? "Custom audio track"
-                      : "Default synthesized ringtone"}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={togglePreview}
-                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer shrink-0"
-                  >
-                    {testing ? "Stop" : "Test"}
-                  </button>
-                </div>
-
-                <input
-                  ref={ringtoneFileRef}
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleRingtoneUpload}
-                  className="hidden"
-                />
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={uploadingRingtone}
-                    onClick={() => ringtoneFileRef.current?.click()}
-                    className="flex-1 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-sm font-medium text-white cursor-pointer transition-colors"
-                  >
-                    {uploadingRingtone
-                      ? "Uploading..."
-                      : "Upload Custom Ringtone (.mp3)"}
-                  </button>
-
-                  {ringtoneUrl && (
+                <div className="flex flex-col gap-2.5 pb-5 border-b border-gray-800">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                      Microphone (Input Device)
+                    </p>
                     <button
                       type="button"
-                      onClick={resetDefaultRingtone}
-                      className="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-red-600/80 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer transition-colors"
+                      onClick={() => loadDevices(true)}
+                      className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
                     >
-                      Reset
+                      Detect devices
                     </button>
+                  </div>
+
+                  <select
+                    value={selectedMic}
+                    onFocus={() => loadDevices(true)}
+                    onChange={(e) => {
+                      if (testingMic) {
+                        stopMicTestRef.current?.();
+                        setTestingMic(false);
+                        setMicLevel(0);
+                      }
+                      setSelectedMic(e.target.value);
+                      setSelectedMicId(e.target.value);
+                    }}
+                    className="w-full bg-gray-800 border border-gray-700 text-sm text-gray-100 px-3.5 py-2.5 rounded-xl outline-none"
+                  >
+                    <option value="">Default System Microphone</option>
+                    <option value="none">Disabled (No Microphone)</option>
+                    {mics.map((mic, idx) => (
+                      <option key={mic.deviceId} value={mic.deviceId}>
+                        {mic.label || `Microphone ${idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+
+                  {selectedMic !== "none" && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={toggleMicTest}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer shrink-0 transition-colors ${
+                          testingMic
+                            ? "bg-red-600 hover:bg-red-500"
+                            : "bg-indigo-600 hover:bg-indigo-500"
+                        }`}
+                      >
+                        {testingMic ? "Stop Test" : "Test Mic"}
+                      </button>
+
+                      <div className="flex-1 h-2.5 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+                        <div
+                          style={{ width: `${micLevel}%` }}
+                          className="h-full bg-linear-to-r from-indigo-500 to-emerald-400 transition-all duration-75"
+                        />
+                      </div>
+                    </div>
                   )}
+                </div>
+
+                {speakers.length > 0 && (
+                  <div className="flex flex-col gap-2.5 pb-5 border-b border-gray-800">
+                    <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                      Output Device (Speakers / Headphones)
+                    </p>
+
+                    <select
+                      value={selectedSpeaker}
+                      onChange={(e) => {
+                        setSelectedSpeaker(e.target.value);
+                        setSelectedSpeakerId(e.target.value);
+                      }}
+                      className="w-full bg-gray-800 border border-gray-700 text-sm text-gray-100 px-3.5 py-2.5 rounded-xl outline-none"
+                    >
+                      <option value="">Default System Output</option>
+                      {speakers.map((spk, idx) => (
+                        <option key={spk.deviceId} value={spk.deviceId}>
+                          {spk.label || `Speaker ${idx + 1}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                 <div className="flex flex-col gap-3">
+                  <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                    Incoming Call Ringtone
+                  </p>
+
+                  <div className="p-3.5 rounded-xl bg-gray-800/80 border border-gray-700 flex items-center justify-between gap-2">
+                    <span className="text-sm text-gray-200 truncate">
+                      {ringtoneUrl
+                        ? "Custom audio track"
+                        : "Default synthesized ringtone"}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={togglePreview}
+                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer shrink-0"
+                    >
+                      {testing ? "Stop" : "Test"}
+                    </button>
+                  </div>
+
+                  <input
+                    ref={ringtoneFileRef}
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleRingtoneUpload}
+                    className="hidden"
+                  />
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={uploadingRingtone}
+                      onClick={() => ringtoneFileRef.current?.click()}
+                      className="flex-1 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-sm font-medium text-white cursor-pointer transition-colors"
+                    >
+                      {uploadingRingtone
+                        ? "Uploading..."
+                        : "Upload Custom Ringtone (.mp3)"}
+                    </button>
+
+                    {ringtoneUrl && (
+                      <button
+                        type="button"
+                        onClick={resetDefaultRingtone}
+                        className="px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-red-600/80 text-xs font-semibold text-gray-300 hover:text-white cursor-pointer transition-colors"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
