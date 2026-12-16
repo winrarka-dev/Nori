@@ -240,7 +240,7 @@ export const MessageBubble = ({
 
         <div
           ref={menuRef}
-          className={`absolute -top-2 ${isMe ? "-left-3" : "-right-3"} z-20`}
+          className="absolute -top-2 -right-2.5 z-20"
         >
           <button
             type="button"
@@ -260,7 +260,7 @@ export const MessageBubble = ({
           {menuOpen && (
             <div
               className={`mt-1 w-32 rounded-xl bg-gray-900 border border-gray-700 shadow-xl py-1 text-xs text-gray-200 flex flex-col ${
-                isMe ? "origin-top-left left-0" : "origin-top-right right-0"
+                isMe ? "right-0 origin-top-right" : "left-0 origin-top-left"
               }`}
             >
               <button
