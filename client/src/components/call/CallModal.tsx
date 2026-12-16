@@ -377,29 +377,29 @@ export const CallModal = ({
     if (getSelectedMicId() === "none") return
     const track = localStreamRef.current?.getAudioTracks()[0]
     if (track) {
-      const nextEnabled = !track.enabled
-      track.enabled = nextEnabled
-      setMicMuted(!nextEnabled)
+      const nextEnabled = !track.enabled;
+      track.enabled = nextEnabled;
+      setMicMuted(!nextEnabled);
 
-      const nextDeaf = nextEnabled && deafened ? false : deafened
-
+      const nextDeaf = nextEnabled && deafened ? false : deafened;
       if (nextEnabled && deafened) {
-        setDeafened(false)
+        setDeafened(false);
         if (remoteAudioRef.current) remoteAudioRef.current.muted = false
         if (remoteVideoRef.current) remoteVideoRef.current.muted = false
       }
 
       if (!deafened && remoteAudioRef.current) {
-        remoteAudioRef.current.muted = false
+        remoteAudioRef.current.muted = false;
         remoteAudioRef.current.play().catch(() => {})
       }
+
       socket.emit("call_media_state", {
         toUserId: peerUser.id,
         micMuted: !nextEnabled,
         deafened: nextDeaf,
-      });
+      })
     }
-  };
+  }
 
   const toggleCam = () => {
     const track = localStreamRef.current?.getVideoTracks()[0];

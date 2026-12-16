@@ -45,7 +45,7 @@ export const MessageBubble = ({
         post.attachment.type.startsWith("video/"))
   );
 
-  const fileUrl = post.attachment?.url.replace(/^http:\/\/localhost:5000/, API_URL)
+  const fileUrl = post.attachment?.url.replace(/^http:\/\/localhost:5000/, API_URL);
 
   const isVoice = Boolean(
     post.attachment &&
@@ -54,16 +54,27 @@ export const MessageBubble = ({
   );
 
   const isMe = post.authorId === currentUser.id;
+  const author = allUsers.find((u) => u._id === post.authorId);
+  const authorAvatar = author?.avatar;
 
   return (
     <div className={`flex items-end gap-2 ${isMe ? "justify-end" : "justify-start"}`}>
       {!isMe && (
-        <div
-          className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold text-white uppercase shrink-0"
-          title={post.authorName}
-        >
-          {post.authorName[0]}
-        </div>
+        authorAvatar ? (
+          <img
+            src={authorAvatar.startsWith("http") ? authorAvatar : `${API_URL}${authorAvatar}`}
+            alt={post.authorName}
+            title={post.authorName}
+            className="w-8 h-8 rounded-full object-cover shrink-0 border border-gray-700"
+          />
+        ) : (
+          <div
+            className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold text-white uppercase shrink-0"
+            title={post.authorName}
+          >
+            {post.authorName[0]}
+          </div>
+        )
       )}
 
       <div
@@ -81,7 +92,6 @@ export const MessageBubble = ({
       >
         <div className="min-w-0">
           {!isMe && !isDm && (() => {
-            const author = allUsers.find((u) => u._id === post.authorId);
             const isFriend = myFriendIds.includes(post.authorId);
             const alreadySent = (author?.friendRequests || []).includes(currentUser.id);
             const incoming = myRequestIds.includes(post.authorId);

@@ -56,44 +56,7 @@ export const getAudioConstraints = (): MediaTrackConstraints | boolean => {
 export const createProcessedAudioStream = (
   rawStream: MediaStream
 ): { stream: MediaStream; cleanup: () => void } => {
-  const level = getNoiseLevel()
-  if (level <= 0 || rawStream.getAudioTracks().length === 0) {
-    return { stream: rawStream, cleanup: () => {} }
-  }
-
-  const ratio = level / 100;
-  const audioCtx = new AudioContext()
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {})
-  }
-
-  const source = audioCtx.createMediaStreamSource(rawStream);
-
-  const highPass = audioCtx.createBiquadFilter();
-  highPass.type = "highpass"
-  highPass.frequency.value = Math.round(50 + ratio * 90)
-
-  const lowPass = audioCtx.createBiquadFilter();
-  lowPass.type = "lowpass"
-  lowPass.frequency.value = Math.round(11500 - ratio * 4500)
-
-  const destination = audioCtx.createMediaStreamDestination()
-
-  source.connect(highPass)
-  highPass.connect(lowPass)
-  lowPass.connect(destination)
-
-  const processedStream = new MediaStream([
-    ...destination.stream.getAudioTracks(),
-    ...rawStream.getVideoTracks(),
-  ]);
-
-  return {
-    stream: processedStream,
-    cleanup: () => {
-      audioCtx.close().catch(() => {});
-    },
-  }
+  return { stream: rawStream, cleanup: () => {} };
 }
 
 export const applySpeakerDevice = async (
