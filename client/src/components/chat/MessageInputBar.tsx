@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { API_URL } from "../../config";
+import { getAudioConstraints, getSelectedMicId } from "../../utils/audioDevices"
 
 export interface Attachment {
   url: string;
@@ -109,8 +110,14 @@ export const MessageInputBar = ({
   };
 
   const startRecording = async () => {
+    if (getSelectedMicId() === "none") {
+      alert("Microphone is disabled in Settings → Calls & Audio");
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: getAudioConstraints(),
+      });
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
         ? "audio/webm;codecs=opus"
         : MediaRecorder.isTypeSupported("audio/webm")
@@ -121,29 +128,29 @@ export const MessageInputBar = ({
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
 
-      const audioCtx = new AudioContext();
-      const source = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const audioCtx = new AudioContext()
+      const source = audioCtx.createMediaStreamSource(stream)
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 64
+      source.connect(analyser)
+      const dataArray = new Uint8Array(analyser.frequencyBinCount)
 
-      audioCtxRef.current = audioCtx;
-      audioChunksRef.current = [];
-      fullWaveRef.current = [];
-      shouldSendRef.current = true;
-      setElapsedMs(0);
-      setLiveBars(Array(28).fill(18));
+      audioCtxRef.current = audioCtx
+      audioChunksRef.current = []
+      fullWaveRef.current = []
+      shouldSendRef.current = true
+      setElapsedMs(0)
+      setLiveBars(Array(28).fill(18))
 
-      const startedAt = Date.now();
+      const startedAt = Date.now()
       timerRef.current = window.setInterval(() => {
-        setElapsedMs(Date.now() - startedAt);
-        analyser.getByteFrequencyData(dataArray);
-        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        const level = Math.min(100, Math.max(18, Math.round((avg / 140) * 100)));
+        setElapsedMs(Date.now() - startedAt)
+        analyser.getByteFrequencyData(dataArray)
+        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
+        const level = Math.min(100, Math.max(18, Math.round((avg / 140) * 100)))
 
-        fullWaveRef.current.push(level);
-        setLiveBars((prev) => [...prev.slice(1), level]);
+        fullWaveRef.current.push(level)
+        setLiveBars((prev) => [...prev.slice(1), level])
       }, 80);
 
       recorder.ondataavailable = (e) => {
