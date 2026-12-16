@@ -175,7 +175,7 @@ export const MessageBubble = ({
             <button
               type="button"
               onClick={() => onJumpToMessage(post.replyTo!.id)}
-              className="w-full text-left mb-1.5 pl-2.5 pr-2 py-1 rounded-lg bg-black/25 hover:bg-black/35 border-l-2 border-indigo-300 transition-colors cursor-pointer block"
+              className="w-full text-left mb-1.5 px-2.5 py-1 rounded-lg bg-black/25 hover:bg-black/35 border border-white/10 transition-colors cursor-pointer block"
             >
               <p className="text-[11px] font-bold text-indigo-200 truncate">
                 {post.replyTo.authorName}
