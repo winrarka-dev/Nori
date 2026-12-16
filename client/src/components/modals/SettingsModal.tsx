@@ -10,6 +10,13 @@ import {
   createProcessedAudioStream,
 } from "../../utils/audioDevices";
 
+import {
+  getChatWallpaper,
+  setChatWallpaper,
+  WALLPAPER_PRESETS,
+  type ChatWallpaperSettings,
+} from "../../utils/chatWallpaper";
+
 import { API_URL } from "../../config"
 
 interface SettingsModalProps {
@@ -23,7 +30,45 @@ export const SettingsModal = ({
   onAvatarChange,
   onClose,
 }: SettingsModalProps) => {
-  const [activeTab, setActiveTab] = useState<"profile" | "ringtone">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "ringtone" | "wallpaper">("profile");
+  const [wallpaper, setWallpaper] = useState<ChatWallpaperSettings>(getChatWallpaper());
+  const [uploadingWallpaper, setUploadingWallpaper] = useState(false);
+  const wallpaperFileRef = useRef<HTMLInputElement | null>(null);
+
+  const updateWallpaper = (next: ChatWallpaperSettings) => {
+    setWallpaper(next);
+    setChatWallpaper(next);
+  };
+
+  const handleWallpaperUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingWallpaper(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 1920;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        updateWallpaper({
+          type: "image",
+          value: compressedDataUrl,
+          dim: wallpaper.dim || 45,
+        });
+        setUploadingWallpaper(false);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatar || null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -43,6 +88,7 @@ export const SettingsModal = ({
   const [testingMic, setTestingMic] = useState(false)
   const [micLevel, setMicLevel] = useState(0)
   const stopMicTestRef = useRef<(() => void) | null>(null)
+  
 
   const loadDevices = async (askPermission = false) => {
     try {
@@ -245,13 +291,33 @@ export const SettingsModal = ({
             </svg>
             <span>Calls & Audio</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("wallpaper")}
+            className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center gap-2.5 ${
+              activeTab === "wallpaper"
+                ? "bg-indigo-600 text-white"
+                : "text-gray-400 hover:bg-gray-800 hover:text-gray-200"
+            }`}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            <span>Chat Wallpaper</span>
+          </button>
         </aside>
 
         <div className="flex-1 p-8 flex flex-col justify-between overflow-y-auto">
           <div>
             <div className="flex items-center justify-between border-b border-gray-800 pb-3.5 mb-5">
               <h2 className="font-bold text-base text-white">
-                {activeTab === "profile" ? "Profile & Avatar" : "Calls & Audio Devices"}
+                {activeTab === "profile"
+                  ? "Profile & Avatar"
+                  : activeTab === "ringtone"
+                  ? "Calls & Audio Devices"
+                  : "Chat Wallpaper"}
               </h2>
               <button
                 type="button"
@@ -317,9 +383,8 @@ export const SettingsModal = ({
                   )}
                 </div>
               </div>
-            ) : (
+            ) : activeTab === "ringtone" ? (
               <div className="flex flex-col gap-5">
-
                 <div className="flex flex-col gap-2.5 pb-5 border-b border-gray-800">
                   <div className="flex items-center justify-between">
                     <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
@@ -437,7 +502,7 @@ export const SettingsModal = ({
                   </div>
                 )}
 
-                 <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3">
                   <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
                     Incoming Call Ringtone
                   </p>
@@ -489,6 +554,132 @@ export const SettingsModal = ({
                     )}
                   </div>
                 </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5">
+                <div
+                  style={{
+                    background:
+                      wallpaper.type === "preset"
+                        ? wallpaper.value
+                        : wallpaper.type === "image"
+                        ? `linear-gradient(rgba(17,24,39,${wallpaper.dim / 100}), rgba(17,24,39,${wallpaper.dim / 100})), url(${
+                            wallpaper.value.startsWith("http") || wallpaper.value.startsWith("data:")
+                              ? wallpaper.value
+                              : `${API_URL}${wallpaper.value}`
+                          }) center/cover no-repeat`
+                        : "#111827",
+                  }}
+                  className="h-36 rounded-2xl border border-gray-800 p-4 flex flex-col justify-end gap-2 overflow-hidden"
+                >
+                  <div className="self-start px-3 py-1.5 rounded-2xl rounded-bl-sm bg-gray-800/90 text-xs text-gray-100 shadow">
+                    Hey! Look at my new Nori chat background ✨
+                  </div>
+                  <div className="self-end px-3 py-1.5 rounded-2xl rounded-br-sm bg-indigo-600 text-xs text-white shadow">
+                    Looks super clean!
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                    Presets
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {WALLPAPER_PRESETS.map((preset) => {
+                      const isSelected =
+                        (preset.id === "default" && wallpaper.type === "default") ||
+                        (wallpaper.type === "preset" && wallpaper.value === preset.css);
+
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            updateWallpaper({
+                              type: preset.id === "default" ? "default" : "preset",
+                              value: preset.css,
+                              dim: wallpaper.dim,
+                            })
+                          }
+                          className={`p-2 rounded-xl border text-left cursor-pointer transition-all ${
+                            isSelected
+                              ? "border-indigo-500 bg-gray-800"
+                              : "border-gray-800 bg-gray-900 hover:border-gray-700"
+                          }`}
+                        >
+                          <div
+                            style={{ background: preset.css || "#111827" }}
+                            className="w-full h-10 rounded-lg border border-gray-700/60 mb-1.5"
+                          />
+                          <p className="text-[11px] font-medium text-gray-200 truncate">
+                            {preset.name}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2.5 pt-2 border-t border-gray-800">
+                  <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                    Custom Image
+                  </p>
+                  <input
+                    ref={wallpaperFileRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleWallpaperUpload}
+                    className="hidden"
+                  />
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={uploadingWallpaper}
+                      onClick={() => wallpaperFileRef.current?.click()}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer transition-colors"
+                    >
+                      {uploadingWallpaper ? "Loading..." : "Upload Background Image"}
+                    </button>
+
+                    {wallpaper.type !== "default" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateWallpaper({ type: "default", value: "", dim: 45 })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-red-600/80 text-xs font-medium text-gray-300 hover:text-white cursor-pointer transition-colors"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {wallpaper.type === "image" && (
+                  <div className="flex flex-col gap-1.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-gray-400 font-medium">
+                        Background Dimming
+                      </span>
+                      <span className="text-xs font-mono text-indigo-400">
+                        {wallpaper.dim}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={85}
+                      value={wallpaper.dim}
+                      onChange={(e) =>
+                        updateWallpaper({
+                          ...wallpaper,
+                          dim: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-indigo-500 cursor-pointer"
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
