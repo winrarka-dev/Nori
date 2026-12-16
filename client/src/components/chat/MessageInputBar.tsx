@@ -323,7 +323,7 @@ export const MessageInputBar = ({
         </div>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -373,7 +373,7 @@ export const MessageInputBar = ({
               ? "Write a message..."
               : `Message #${activeChannel}...`
           }
-          className="flex-1 bg-gray-800 text-gray-100 placeholder-gray-500 px-4 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/60 transition-all text-sm"
+          className="flex-1 min-w-0 bg-gray-800 text-gray-100 placeholder-gray-500 px-3 sm:px-4 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/60 transition-all text-sm"
         />
 
         <button

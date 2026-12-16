@@ -283,7 +283,7 @@ export const FeedPage = ({
       socket.off("user_typing", handleUserTyping);
     };
   }, [socket, user.id, groups]);
-  
+
   useEffect(() => {
     if (mode === "community") {
       setActiveChannel("general");
@@ -690,7 +690,7 @@ export const FeedPage = ({
             )}
 
             <div
-              className={`relative z-10 p-4 border-t transition-colors ${
+              className={`relative z-10 p-2.5 sm:p-4 border-t transition-colors ${
                 wallpaper.type !== "default"
                   ? "bg-gray-900/65 backdrop-blur-md border-white/10"
                   : "border-gray-800"
