@@ -386,7 +386,13 @@ export const FeedPage = ({
           <div className="absolute -bottom-28 left-1/3 w-72 h-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
         </div>
 
-        <header className="relative z-10 h-12 px-4 flex items-center gap-3 border-b border-[#1f2023] shadow-sm shrink-0">
+         <header
+          className={`relative z-10 h-12 px-4 flex items-center gap-3 border-b shadow-sm shrink-0 transition-colors ${
+            wallpaper.type !== "default"
+              ? "bg-gray-900/65 backdrop-blur-md border-white/10"
+              : "border-[#1f2023]"
+          }`}
+        >
           <button
             type="button"
             onClick={() => {
@@ -413,32 +419,31 @@ export const FeedPage = ({
               ? "Messenger"
               : "Lounge Room"}
           </h1>
-          
-        {activeCall && callMinimized && (
-          <div
-            onClick={onExpandCall}
-            className="flex-1 mx-2 h-8 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 flex items-center justify-between gap-2 cursor-pointer transition-colors"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-              <span className="text-xs font-semibold text-emerald-300 truncate">
-                In call with {activeCall.peer.username}
-              </span>
-              {callSeconds > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 font-mono text-[11px] font-semibold shrink-0">
-                  {Math.floor(callSeconds / 60).toString().padStart(2, "0")}:
-                  {(callSeconds % 60).toString().padStart(2, "0")}
+
+          {activeCall && callMinimized && (
+            <div
+              onClick={onExpandCall}
+              className="flex-1 mx-2 h-8 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span className="text-xs font-semibold text-emerald-300 truncate">
+                  In call with {activeCall.peer.username}
                 </span>
-              )}
+                {callSeconds > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 font-mono text-[11px] font-semibold shrink-0">
+                    {Math.floor(callSeconds / 60).toString().padStart(2, "0")}:
+                    {(callSeconds % 60).toString().padStart(2, "0")}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-lg shrink-0">
+                Return
+              </span>
             </div>
-            <span className="text-[11px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-lg shrink-0">
-              Return
-            </span>
-          </div>
-        )}
+          )}
 
-
-           {activeFriend && (
+          {activeFriend && (
             <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
@@ -491,7 +496,6 @@ export const FeedPage = ({
             </div>
           )}
         </header>
-
         {mode === "messenger" && !activeChannel ? (
           <div className="relative z-10 flex-1 flex items-center justify-center p-6">
             <div className="px-4 py-2 rounded-full bg-gray-800/80 border border-gray-700/60 text-sm text-gray-300 shadow">
