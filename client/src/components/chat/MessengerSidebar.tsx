@@ -41,9 +41,11 @@ export const MessengerSidebar = ({
         mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <aside 
+      <aside
         style={themeBg ? { backgroundColor: themeBg } : undefined}
-        className="w-18 bg-gray-900 flex flex-col items-center py-3 gap-3 shrink-0" 
+        className={`w-60 flex flex-col justify-between transition-colors ${
+          themeBg ? "border-r border-white/10 brightness-110" : "bg-gray-800"
+        }`}
       >
         <button
           type="button"
