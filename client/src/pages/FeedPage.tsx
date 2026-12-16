@@ -65,6 +65,31 @@ export const FeedPage = ({
   activeChannelRef.current = activeChannel;
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const messagesListRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
+
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 120;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollDown(!nearBottom);
+    if (nearBottom) {
+      setUnreadInOpenChat(0);
+    }
+  };
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const [unreadInOpenChat, setUnreadInOpenChat] = useState(0);
+
+  const scrollToBottom = () => {
+    isNearBottomRef.current = true;
+    setShowScrollDown(false);
+    setUnreadInOpenChat(0);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const [wallpaper, setWallpaper] = useState<ChatWallpaperSettings>(getChatWallpaper());
   const activeTheme = getActiveTheme();
 
@@ -75,28 +100,44 @@ export const FeedPage = ({
   }, []);
 
   useEffect(() => {
-    requestAnimationFrame(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-    });
+    isNearBottomRef.current = true;
+    setShowScrollDown(false);
+    setUnreadInOpenChat(0);
+    const el = messagesContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [activeChannel]);
 
   useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container || posts.length === 0) return;
-
+    if (posts.length === 0) return;
     const lastPost = posts[posts.length - 1];
-    const isMyMessage = lastPost?.authorId === user.id;
+    const isMyLastPost = lastPost?.authorId === user.id;
 
-    const isNearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < 250;
-
-    if (isMyMessage || isNearBottom) {
+    if (isNearBottomRef.current || isMyLastPost) {
+      isNearBottomRef.current = true;
+      setShowScrollDown(false);
+      setUnreadInOpenChat(0);
       requestAnimationFrame(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       });
+    } else {
+      setUnreadInOpenChat((prev) => prev + 1);
     }
-  }, [posts, user.id]);
+  }, [posts.length, user.id]);
 
+  useEffect(() => {
+    const listEl = messagesListRef.current;
+    const containerEl = messagesContainerRef.current;
+    if (!listEl || !containerEl) return;
+
+    const observer = new ResizeObserver(() => {
+      if (isNearBottomRef.current) {
+        containerEl.scrollTop = containerEl.scrollHeight;
+      }
+    });
+
+    observer.observe(listEl);
+    return () => observer.disconnect();
+  }, [activeChannel]);
 
   const selectChannel = (channel: string) => {
     setActiveChannel(channel);
@@ -525,10 +566,10 @@ export const FeedPage = ({
           <>
             <div
               ref={messagesContainerRef}
-              
-              className="flex-1 overflow-y-auto p-4 sm:p-6 select-text transition-all"
+              onScroll={handleMessagesScroll}
+              className="relative z-10 flex-1 overflow-y-auto p-4 sm:p-6 select-text"
             >
-              <div className="max-w-3xl mx-auto flex flex-col gap-2.5">
+              <div ref={messagesListRef} className="max-w-3xl mx-auto flex flex-col gap-2.5">
                 {visiblePosts.map((post) => (
                   <MessageBubble
                     key={post._id}
@@ -547,9 +588,42 @@ export const FeedPage = ({
                 <div ref={messagesEndRef} />
               </div>
             </div>
+            {showScrollDown && (
+              <div className="absolute bottom-22 right-6 z-20 flex flex-col items-center">
+                {unreadInOpenChat > 0 && (
+                  <span className="-mb-2 z-10 min-w-6 h-6 px-1.5 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center shadow-md border-2 border-gray-900">
+                    {unreadInOpenChat > 99 ? "99+" : unreadInOpenChat}
+                  </span>
+                )}
 
+                <button
+                  type="button"
+                  onClick={scrollToBottom}
+                  title="Вниз к новым сообщениям"
+                  className="w-10 h-10 rounded-full bg-gray-800/95 hover:bg-indigo-600 border border-gray-700 text-white shadow-lg flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+            )}
 
-            <div className="p-4 border-t border-gray-800">
+            <div
+              className={`relative z-10 p-4 border-t transition-colors ${
+                wallpaper.type !== "default"
+                  ? "bg-gray-900/65 backdrop-blur-md border-white/10"
+                  : "border-gray-800"
+              }`}
+            >
               {canPost ? (
                 <MessageInputBar
                   activeChannel={activeChannel}
