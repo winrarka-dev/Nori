@@ -220,7 +220,7 @@ app.post("/api/friends/accept", requireAuth, async (req: AuthRequest, res) => {
     );
 
     await users.updateOne(
-      { _id: new ObjectId(requesterId) }
+      { _id: new ObjectId(requesterId) },
       { $addToSet: { friends: userId } }
     );
 
@@ -251,7 +251,7 @@ app.post("/api/friends/decline", requireAuth, async (req: AuthRequest, res) => {
 app.get("/api/posts/:channel", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.userId!
-    const channel = decodeURIComponent(req.params.channel)
+    const channel = decodeURIComponent(String(req.params.channel || ""));
 
     if (channel.startsWith("dm:")) {
       const participants = channel.replace("dm:", "").split("_")
@@ -389,6 +389,13 @@ io.on("connection", (socket) => {
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
       io.to(targetSocketId).emit("ice_candidate", { candidate })
+    }
+  })
+
+  socket.on("call_media_state", ({ toUserId, micMuted, deafened }) => {
+    const targetSocketId = onlineUsers.get(toUserId);
+    if (targetSocketId) {
+      io.to(targetSocketId).emit("peer_media_state", { micMuted, deafened });
     }
   })
 

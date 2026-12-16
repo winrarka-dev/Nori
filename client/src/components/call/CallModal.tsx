@@ -66,11 +66,13 @@ export const CallModal = ({
   const [status, setStatus] = useState(
     incomingOffer ? "Incoming call..." : "Calling..."
   );
-  const [accepted, setAccepted] = useState(!incomingOffer);
-  const [micMuted, setMicMuted] = useState(false);
-  const [deafened, setDeafened] = useState(false);
-  const [camOff, setCamOff] = useState(!isVideo);
-  const [callSeconds, setCallSeconds] = useState(0);
+  const [accepted, setAccepted] = useState(!incomingOffer)
+  const [micMuted, setMicMuted] = useState(false)
+  const [deafened, setDeafened] = useState(false)
+  const [peerMicMuted, setPeerMicMuted] = useState(false)
+  const [peerDeafened, setPeerDeafened] = useState(false)
+  const [camOff, setCamOff] = useState(!isVideo)
+  const [callSeconds, setCallSeconds] = useState(0)
 
   const pcRef = useRef<RTCPeerConnection | null>(null)
   const localStreamRef = useRef<MediaStream | null>(null)
@@ -225,6 +227,18 @@ export const CallModal = ({
     socket.on("ice_candidate", onIceCandidate);
     socket.on("call_ended", onCallEnded);
 
+    const onPeerMediaState = ({
+      micMuted: remoteMic,
+      deafened: remoteDeaf,
+    }: {
+      micMuted: boolean;
+      deafened: boolean;
+    }) => {
+      setPeerMicMuted(remoteMic);
+      setPeerDeafened(remoteDeaf);
+    };
+    socket.on("peer_media_state", onPeerMediaState);
+
     const handleBeforeUnload = () => {
       if (peerUser?.id) {
         socket.emit("end_call", {
@@ -360,23 +374,30 @@ export const CallModal = ({
   };
 
   const toggleMic = () => {
-    if (getSelectedMicId() === "none") return;
-    const track = localStreamRef.current?.getAudioTracks()[0];
+    if (getSelectedMicId() === "none") return
+    const track = localStreamRef.current?.getAudioTracks()[0]
     if (track) {
-      const nextEnabled = !track.enabled;
-      track.enabled = nextEnabled;
-      setMicMuted(!nextEnabled);
+      const nextEnabled = !track.enabled
+      track.enabled = nextEnabled
+      setMicMuted(!nextEnabled)
+
+      const nextDeaf = nextEnabled && deafened ? false : deafened
 
       if (nextEnabled && deafened) {
-        setDeafened(false);
-        if (remoteAudioRef.current) remoteAudioRef.current.muted = false;
-        if (remoteVideoRef.current) remoteVideoRef.current.muted = false;
+        setDeafened(false)
+        if (remoteAudioRef.current) remoteAudioRef.current.muted = false
+        if (remoteVideoRef.current) remoteVideoRef.current.muted = false
       }
 
       if (!deafened && remoteAudioRef.current) {
-        remoteAudioRef.current.muted = false;
-        remoteAudioRef.current.play().catch(() => {});
+        remoteAudioRef.current.muted = false
+        remoteAudioRef.current.play().catch(() => {})
       }
+      socket.emit("call_media_state", {
+        toUserId: peerUser.id,
+        micMuted: !nextEnabled,
+        deafened: nextDeaf,
+      });
     }
   };
 
@@ -408,6 +429,11 @@ export const CallModal = ({
         setMicMuted(false);
       }
     }
+    socket.emit("call_media_state", {
+      toUserId: peerUser.id,
+      micMuted: nextDeaf ? true : getSelectedMicId() === "none",
+      deafened: nextDeaf,
+    })
   };
 
   const formatDuration = (sec: number) => {
@@ -485,6 +511,29 @@ export const CallModal = ({
                 }`}
               >
                 {peerName[0]}
+                {(peerDeafened || peerMicMuted) && (
+                  <span
+                    title={peerDeafened ? `${peerName} muted audio` : `${peerName} muted mic`}
+                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-red-600 border-2 border-gray-900 flex items-center justify-center text-white shadow-md"
+                  >
+                    {peerDeafened ? (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                        <line x1="22" x2="16" y1="9" y2="15" />
+                        <line x1="16" x2="22" y1="9" y2="15" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="2" x2="22" y1="2" y2="22" />
+                        <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                        <path d="M5 10v2a7 7 0 0 0 12 5" />
+                        <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" />
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />
+                        <line x1="12" x2="12" y1="19" y2="22" />
+                      </svg>
+                    )}
+                  </span>
+                )}
               </div>
             </div>
 
