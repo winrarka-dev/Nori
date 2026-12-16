@@ -43,6 +43,7 @@ const App = () => {
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null);
   const [callMinimized, setCallMinimized] = useState(false);
+  const [callSeconds, setCallSeconds] = useState(0);
 
   const navigate = (nextRoute: AppRoute) => {
     if (window.location.pathname !== nextRoute) {
@@ -169,9 +170,11 @@ const App = () => {
           onLogout={handleLogout}
           activeCall={activeCall}
           callMinimized={callMinimized}
+          callSeconds={callSeconds}
           onExpandCall={() => setCallMinimized(false)}
           mode={route === "/lounge" ? "community" : "messenger"}
           onGoHome={() => navigate("/")}
+          
         />
       )}
 
@@ -184,9 +187,11 @@ const App = () => {
           incomingOffer={activeCall.offer}
           minimized={callMinimized}
           onMinimize={() => setCallMinimized(true)}
+          onSecondsChange={setCallSeconds}
           onClose={() => {
-            setActiveCall(null);
-            setCallMinimized(false);
+            setActiveCall(null)
+            setCallMinimized(false)
+            setCallSeconds(0)
           }}
         />
       )}

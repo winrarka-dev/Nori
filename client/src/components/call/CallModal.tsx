@@ -10,14 +10,15 @@ export interface IncomingCallData {
 }
 
 interface CallModalProps {
-  socket: Socket;
-  currentUser: { id: string; username: string };
-  peerUser: { id: string; username: string };
-  isVideo: boolean;
-  incomingOffer?: RTCSessionDescriptionInit | null;
-  minimized?: boolean;
-  onMinimize?: () => void;
-  onClose: () => void;
+  socket: Socket
+  currentUser: { id: string; username: string }
+  peerUser: { id: string; username: string }
+  isVideo: boolean
+  incomingOffer?: RTCSessionDescriptionInit | null
+  minimized?: boolean
+  onMinimize?: () => void
+  onClose: () => void
+  onSecondsChange?: (sec: number) => void
 }
 
 const TURN_USERNAME = import.meta.env.VITE_TURN_USERNAME || "";
@@ -63,6 +64,7 @@ export const CallModal = ({
   incomingOffer,
   minimized,
   onMinimize,
+  onSecondsChange,
   onClose,
 }: CallModalProps) => {
   const [status, setStatus] = useState(
@@ -258,14 +260,19 @@ export const CallModal = ({
 
   useEffect(() => {
     if (status !== "Connected") {
-      setCallSeconds(0);
-      return;
+      setCallSeconds(0)
+      onSecondsChange?.(0)
+      return
     }
     const interval = window.setInterval(() => {
-      setCallSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [status]);
+      setCallSeconds((prev) => {
+        const next = prev + 1;
+        onSecondsChange?.(next)
+        return next
+      })
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [status])
 
   const acceptCall = async () => {
     if (!incomingOffer) return;
@@ -515,7 +522,7 @@ export const CallModal = ({
                 )}
               </button>
             )}
-
+            
             <button
               type="button"
               onClick={() => hangUp(true)}

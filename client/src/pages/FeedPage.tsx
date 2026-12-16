@@ -23,6 +23,7 @@ interface FeedPageProps {
   onGoHome: () => void;
   activeCall?: { peer: { id: string; username: string }; isVideo: boolean } | null;
   callMinimized?: boolean;
+  callSeconds?: number;
   onExpandCall?: () => void;
 }
 
@@ -36,6 +37,7 @@ export const FeedPage = ({
   onGoHome,
   activeCall,
   callMinimized,
+  callSeconds = 0,
   onExpandCall,
 }: FeedPageProps) => {
   const [activeChannel, setActiveChannel] = useState<string>(() => {
@@ -404,22 +406,28 @@ export const FeedPage = ({
               : "Lounge Room"}
           </h1>
           
-          {activeCall && callMinimized && (
-            <div
-              onClick={onExpandCall}
-              className="flex-1 mx-2 h-8 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 flex items-center justify-between gap-2 cursor-pointer transition-colors"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                <span className="text-xs font-semibold text-emerald-300 truncate">
-                  In call with {activeCall.peer.username}
-                </span>
-              </div>
-              <span className="text-[11px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-lg shrink-0">
-                Return
+        {activeCall && callMinimized && (
+          <div
+            onClick={onExpandCall}
+            className="flex-1 mx-2 h-8 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+              <span className="text-xs font-semibold text-emerald-300 truncate">
+                In call with {activeCall.peer.username}
               </span>
+              {callSeconds > 0 && (
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 font-mono text-[11px] font-semibold shrink-0">
+                  {Math.floor(callSeconds / 60).toString().padStart(2, "0")}:
+                  {(callSeconds % 60).toString().padStart(2, "0")}
+                </span>
+              )}
             </div>
-          )}
+            <span className="text-[11px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-lg shrink-0">
+              Return
+            </span>
+          </div>
+        )}
 
 
            {activeFriend && (
