@@ -259,7 +259,7 @@ export const MessageBubble = ({
 
           {menuOpen && (
             <div
-              className={`mt-1 w-32 rounded-xl bg-gray-900 border border-gray-700 shadow-xl py-1 text-xs text-gray-200 flex flex-col ${
+              className={`absolute top-full mt-1 w-32 rounded-xl bg-gray-900 border border-gray-700 shadow-xl py-1 text-xs text-gray-200 flex flex-col ${
                 isMe ? "right-0 origin-top-right" : "left-0 origin-top-left"
               }`}
             >
