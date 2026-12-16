@@ -7,6 +7,7 @@ import {
   setSelectedSpeakerId,
   getNoiseLevel,
   setNoiseLevel,
+  createProcessedAudioStream,
 } from "../../utils/audioDevices";
 
 import { API_URL } from "../../config"
@@ -89,32 +90,34 @@ export const SettingsModal = ({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: selectedMic ? { deviceId: { ideal: selectedMic } } : true,
-      });
-      await loadDevices(false);
+      })
+      await loadDevices(false)
 
-      const audioCtx = new AudioContext();
-      const source = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const processed = createProcessedAudioStream(stream)
+      const audioCtx = new AudioContext()
+      const source = audioCtx.createMediaStreamSource(processed.stream)
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 64
+      source.connect(analyser)
+      const dataArray = new Uint8Array(analyser.frequencyBinCount)
 
       const interval = window.setInterval(() => {
-        analyser.getByteFrequencyData(dataArray);
-        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        setMicLevel(Math.min(100, Math.round((avg / 110) * 100)));
-      }, 60);
+        analyser.getByteFrequencyData(dataArray)
+        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
+        setMicLevel(Math.min(100, Math.round((avg / 110) * 100)))
+      }, 60)
 
       stopMicTestRef.current = () => {
-        clearInterval(interval);
-        audioCtx.close();
-        stream.getTracks().forEach((t) => t.stop());
+        clearInterval(interval)
+        processed.cleanup()
+        audioCtx.close()
+        stream.getTracks().forEach((t) => t.stop())
       };
-      setTestingMic(true);
+      setTestingMic(true)
     } catch {
-      alert("Could not access microphone");
+      alert("Could not access microphone")
     }
-  };
+  }
 
   const saveAvatarToServer = async (url: string | null) => {
     const res = await fetch(`${API_URL}/api/users/avatar`, {

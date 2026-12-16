@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { startCallSound } from "../../utils/ringtone";
-import { getAudioConstraints, applySpeakerDevice, getSelectedMicId } from "../../utils/audioDevices";
+import {
+  getAudioConstraints,
+  applySpeakerDevice,
+  getSelectedMicId,
+  createProcessedAudioStream,
+} from "../../utils/audioDevices";
 
 export interface IncomingCallData {
   fromUserId: string;
@@ -77,18 +82,21 @@ export const CallModal = ({
   const [camOff, setCamOff] = useState(!isVideo);
   const [callSeconds, setCallSeconds] = useState(0);
 
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null)
+  const localStreamRef = useRef<MediaStream | null>(null)
+  const audioCleanupRef = useRef<(() => void) | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
   const cleanup = () => {
-    localStreamRef.current?.getTracks().forEach((t) => t.stop());
-    pcRef.current?.close();
-    pcRef.current = null;
-  };
+    audioCleanupRef.current?.()
+    audioCleanupRef.current = null
+    localStreamRef.current?.getTracks().forEach((t) => t.stop())
+    pcRef.current?.close()
+    pcRef.current = null
+  }
 
   const hangUp = (notifyPeer = true) => {
     if (notifyPeer && peerUser?.id) {
@@ -114,8 +122,13 @@ export const CallModal = ({
         console.warn("Микрофон/камера недоступны:", err);
       }
     }
-
+    if (stream) {
+      const processed = createProcessedAudioStream(stream);
+      stream = processed.stream;
+      audioCleanupRef.current = processed.cleanup;
+    }
     localStreamRef.current = stream;
+
     if (localVideoRef.current && stream) {
       localVideoRef.current.srcObject = stream;
     }

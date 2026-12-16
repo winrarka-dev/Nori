@@ -61,31 +61,45 @@ export const createProcessedAudioStream = (
     return { stream: rawStream, cleanup: () => {} };
   }
 
-  const ratio = level / 100; 
+  const ratio = level / 100; // от 0.01 до 1.0
   const audioCtx = new AudioContext();
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+
   const source = audioCtx.createMediaStreamSource(rawStream);
 
   const highPass = audioCtx.createBiquadFilter();
   highPass.type = "highpass";
-  highPass.frequency.value = Math.round(40 + ratio * 90);
+  highPass.frequency.value = Math.round(60 + ratio * 100);
 
   const lowPass = audioCtx.createBiquadFilter();
   lowPass.type = "lowpass";
-  lowPass.frequency.value = Math.round(12000 - ratio * 5500);
+  lowPass.frequency.value = Math.round(11000 - ratio * 5500);
 
-  const compressor = audioCtx.createDynamicsCompressor();
-  compressor.threshold.value = Math.round(-15 - ratio * 20); 
-  compressor.knee.value = 20;
-  compressor.ratio.value = 2 + ratio * 6; 
-  compressor.attack.value = 0.005;
-  compressor.release.value = 0.15;
+  const analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 256
+  const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-  const destination = audioCtx.createMediaStreamDestination();
+  const gateGain = audioCtx.createGain()
+  gateGain.gain.value = 1
+
+  const noiseThreshold = 4 + ratio * 38;
+
+  const gateInterval = window.setInterval(() => {
+    analyser.getByteFrequencyData(dataArray);
+    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
+    const targetGain = avg < noiseThreshold ? 0 : 1
+    gateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.03)
+  }, 25);
+
+  const destination = audioCtx.createMediaStreamDestination()
 
   source.connect(highPass);
-  highPass.connect(lowPass);
-  lowPass.connect(compressor);
-  compressor.connect(destination);
+  highPass.connect(lowPass)
+  lowPass.connect(analyser)
+  lowPass.connect(gateGain)
+  gateGain.connect(destination)
 
   const processedStream = new MediaStream([
     ...destination.stream.getAudioTracks(),
@@ -95,10 +109,11 @@ export const createProcessedAudioStream = (
   return {
     stream: processedStream,
     cleanup: () => {
+      clearInterval(gateInterval);
       audioCtx.close().catch(() => {});
     },
-  };
-};
+  }
+}
 
 export const applySpeakerDevice = async (
   audioEl: HTMLMediaElement | null
