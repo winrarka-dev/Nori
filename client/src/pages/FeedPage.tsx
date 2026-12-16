@@ -29,6 +29,33 @@ interface FeedPageProps {
   onExpandCall?: () => void;
 }
 
+const getDayKey = (isoDate: string) => {
+  const d = new Date(isoDate);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+const formatChatDateLabel = (isoDate: string): string => {
+  const msgDate = new Date(isoDate);
+  const now = new Date();
+
+  const startOfMsg = new Date(msgDate.getFullYear(), msgDate.getMonth(), msgDate.getDate());
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const diffDays = Math.round(
+    (startOfToday.getTime() - startOfMsg.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays >= 2 && diffDays <= 9) return `${diffDays} days ago`;
+
+  return msgDate.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    ...(msgDate.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+  });
+};
+
 export const FeedPage = ({
   user,
   socket,
@@ -570,21 +597,37 @@ export const FeedPage = ({
               className="relative z-10 flex-1 overflow-y-auto p-4 sm:p-6 select-text"
             >
               <div ref={messagesListRef} className="max-w-3xl mx-auto flex flex-col gap-2.5">
-                {visiblePosts.map((post) => (
-                  <MessageBubble
-                    key={post._id}
-                    post={post}
-                    currentUser={user}
-                    isDm={isDm}
-                    allUsers={allUsers}
-                    myFriendIds={myFriendIds}
-                    myRequestIds={myRequestIds}
-                    onSelectDm={(userId) => selectChannel(getDmChannel(user.id, userId))}
-                    onAcceptFriend={acceptFriend}
-                    onSendFriendRequest={sendFriendRequest}
-                    onDeletePost={handleDeletePost}
-                  />
-                ))}
+                 {visiblePosts.map((post, index) => {
+                    const prevPost = index > 0 ? visiblePosts[index - 1] : null;
+                    const showDateDivider =
+                      !prevPost || getDayKey(prevPost.createdAt) !== getDayKey(post.createdAt);
+
+                    return (
+                      <div key={post._id} className="flex flex-col gap-2.5">
+                        {showDateDivider && (
+                          <div className="sticky top-2 z-10 my-2 flex justify-center">
+                            <span className="px-3 py-1 rounded-full bg-gray-900/75 backdrop-blur-md border border-white/10 text-[11px] font-medium text-gray-300 shadow-sm">
+                              {formatChatDateLabel(post.createdAt)}
+                            </span>
+                          </div>
+                        )}
+
+                        <MessageBubble
+                          post={post}
+                          currentUser={user}
+                          isDm={isDm}
+                          allUsers={allUsers}
+                          myFriendIds={myFriendIds}
+                          myRequestIds={myRequestIds}
+                          myBubbleClass={activeTheme.bubbleClass}
+                          onSelectDm={(userId) => selectChannel(getDmChannel(user.id, userId))}
+                          onAcceptFriend={acceptFriend}
+                          onSendFriendRequest={sendFriendRequest}
+                          onDeletePost={handleDeletePost}
+                        />
+                      </div>
+                    );
+                  })}
                 <div ref={messagesEndRef} />
               </div>
             </div>
