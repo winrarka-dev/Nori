@@ -56,50 +56,32 @@ export const getAudioConstraints = (): MediaTrackConstraints | boolean => {
 export const createProcessedAudioStream = (
   rawStream: MediaStream
 ): { stream: MediaStream; cleanup: () => void } => {
-  const level = getNoiseLevel();
+  const level = getNoiseLevel()
   if (level <= 0 || rawStream.getAudioTracks().length === 0) {
-    return { stream: rawStream, cleanup: () => {} };
+    return { stream: rawStream, cleanup: () => {} }
   }
 
-  const ratio = level / 100; // от 0.01 до 1.0
-  const audioCtx = new AudioContext();
+  const ratio = level / 100;
+  const audioCtx = new AudioContext()
   if (audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
+    audioCtx.resume().catch(() => {})
   }
 
   const source = audioCtx.createMediaStreamSource(rawStream);
 
   const highPass = audioCtx.createBiquadFilter();
-  highPass.type = "highpass";
-  highPass.frequency.value = Math.round(60 + ratio * 100);
+  highPass.type = "highpass"
+  highPass.frequency.value = Math.round(50 + ratio * 90)
 
   const lowPass = audioCtx.createBiquadFilter();
-  lowPass.type = "lowpass";
-  lowPass.frequency.value = Math.round(11000 - ratio * 5500);
-
-  const analyser = audioCtx.createAnalyser()
-  analyser.fftSize = 256
-  const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-  const gateGain = audioCtx.createGain()
-  gateGain.gain.value = 1
-
-  const noiseThreshold = 4 + ratio * 38;
-
-  const gateInterval = window.setInterval(() => {
-    analyser.getByteFrequencyData(dataArray);
-    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
-    const targetGain = avg < noiseThreshold ? 0 : 1
-    gateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.03)
-  }, 25);
+  lowPass.type = "lowpass"
+  lowPass.frequency.value = Math.round(11500 - ratio * 4500)
 
   const destination = audioCtx.createMediaStreamDestination()
 
-  source.connect(highPass);
+  source.connect(highPass)
   highPass.connect(lowPass)
-  lowPass.connect(analyser)
-  lowPass.connect(gateGain)
-  gateGain.connect(destination)
+  lowPass.connect(destination)
 
   const processedStream = new MediaStream([
     ...destination.stream.getAudioTracks(),
@@ -109,7 +91,6 @@ export const createProcessedAudioStream = (
   return {
     stream: processedStream,
     cleanup: () => {
-      clearInterval(gateInterval);
       audioCtx.close().catch(() => {});
     },
   }
