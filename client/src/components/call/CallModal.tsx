@@ -148,6 +148,17 @@ export const CallModal = ({
       }
     };
 
+    pc.onconnectionstatechange = () => {
+      if (
+        pc.connectionState === "disconnected" ||
+        pc.connectionState === "failed" ||
+        pc.connectionState === "closed"
+      ) {
+        cleanup();
+        onClose();
+      }
+    };
+
     pc.onicecandidate = (event) => {
       if (event.candidate && peerUser?.id) {
         socket.emit("ice_candidate", {
@@ -214,6 +225,16 @@ export const CallModal = ({
     socket.on("ice_candidate", onIceCandidate);
     socket.on("call_ended", onCallEnded);
 
+    const handleBeforeUnload = () => {
+      if (peerUser?.id) {
+        socket.emit("end_call", {
+          toUserId: peerUser.id,
+          fromUserId: currentUser.id,
+        });
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
     if (!incomingOffer) {
       (async () => {
         try {
@@ -250,19 +271,21 @@ export const CallModal = ({
     }
 
     return () => {
-      socket.off("call_answered", onCallAnswered);
-      socket.off("ice_candidate", onIceCandidate);
-      socket.off("call_ended", onCallEnded);
-      cleanup();
-    };
-  }, []);
+      socket.off("call_answered", onCallAnswered)
+      socket.off("ice_candidate", onIceCandidate)
+      socket.off("call_ended", onCallEnded)
+
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+      cleanup()
+    }
+  }, [])
 
   useEffect(() => {
-    if (incomingOffer && accepted) return;
-    if (!incomingOffer && status === "Connected") return;
-    const stopSound = startCallSound(incomingOffer ? "incoming" : "outgoing");
-    return () => stopSound();
-  }, [status, accepted, incomingOffer]);
+    if (incomingOffer && accepted) return
+    if (!incomingOffer && status === "Connected") return
+    const stopSound = startCallSound(incomingOffer ? "incoming" : "outgoing")
+    return () => stopSound()
+  }, [status, accepted, incomingOffer])
 
   useEffect(() => {
     if (status !== "Connected") {
@@ -281,14 +304,14 @@ export const CallModal = ({
   }, [status])
 
   const acceptCall = async () => {
-    if (!incomingOffer) return;
+    if (!incomingOffer) return
     try {
-      setAccepted(true);
-      setStatus("Connecting...");
-      const queuedAnswerCandidates: RTCIceCandidateInit[] = [];
-      let isAnswerSent = false;
+      setAccepted(true)
+      setStatus("Connecting...")
+      const queuedAnswerCandidates: RTCIceCandidateInit[] = []
+      let isAnswerSent = false
 
-      const pc = await setupPeerConnection();
+      const pc = await setupPeerConnection()
       pc.onicecandidate = (event) => {
         if (event.candidate) {
           if (isAnswerSent) {
@@ -297,26 +320,26 @@ export const CallModal = ({
               candidate: event.candidate,
             });
           } else {
-            queuedAnswerCandidates.push(event.candidate);
+            queuedAnswerCandidates.push(event.candidate)
           }
         }
       };
 
-      await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+      await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer))
       for (const cand of pendingCandidatesRef.current) {
         try {
-          await pc.addIceCandidate(new RTCIceCandidate(cand));
+          await pc.addIceCandidate(new RTCIceCandidate(cand))
         } catch {}
       }
-      pendingCandidatesRef.current = [];
+      pendingCandidatesRef.current = []
 
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
+      const answer = await pc.createAnswer()
+      await pc.setLocalDescription(answer)
       socket.emit("answer_call", {
         toUserId: peerUser.id,
         answer,
       });
-      isAnswerSent = true;
+      isAnswerSent = true
 
       for (const cand of queuedAnswerCandidates) {
         socket.emit("ice_candidate", {
@@ -326,13 +349,13 @@ export const CallModal = ({
       }
       queuedAnswerCandidates.length = 0;
 
-      setStatus("Connected");
+      setStatus("Connected")
     } catch (err) {
       alert(
         "Не удалось принять звонок: " +
           (err instanceof Error ? err.message : String(err))
       );
-      hangUp(true);
+      hangUp(true)
     }
   };
 
