@@ -265,15 +265,9 @@ export const MessengerSidebar = ({
                         {isOnline ? "Online" : "Offline"}
                       </p>
                     )}
-                    <p
-                      className={`text-xs truncate leading-tight mt-0.5 ${
-                        isOnline ? "text-emerald-400" : "text-gray-400"
-                      }`}
-                    >
-                      {isOnline ? "Online" : "Offline"}
-                    </p>
+                    
                   </div>
-                                    {unreadCount > 0 && (
+                  {unreadCount > 0 && (
                     <span className="min-w-5 h-5 px-1.5 rounded-full bg-indigo-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
