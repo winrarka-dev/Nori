@@ -5,7 +5,10 @@ import {
   setSelectedMicId,
   getSelectedSpeakerId,
   setSelectedSpeakerId,
-} from "../../utils/audioDevices"
+  getNoiseLevel,
+  setNoiseLevel,
+} from "../../utils/audioDevices";
+
 import { API_URL } from "../../config"
 
 interface SettingsModalProps {
@@ -34,6 +37,7 @@ export const SettingsModal = ({
   const [mics, setMics] = useState<MediaDeviceInfo[]>([])
   const [speakers, setSpeakers] = useState<MediaDeviceInfo[]>([])
   const [selectedMic, setSelectedMic] = useState<string>(getSelectedMicId())
+  const [noiseLevel, setNoiseLevelState] = useState<number>(getNoiseLevel())
   const [selectedSpeaker, setSelectedSpeaker] = useState<string>(getSelectedSpeakerId())
   const [testingMic, setTestingMic] = useState(false)
   const [micLevel, setMicLevel] = useState(0)
@@ -351,26 +355,58 @@ export const SettingsModal = ({
                   </select>
 
                   {selectedMic !== "none" && (
-                    <div className="flex items-center gap-3 pt-1">
-                      <button
-                        type="button"
-                        onClick={toggleMicTest}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer shrink-0 transition-colors ${
-                          testingMic
-                            ? "bg-red-600 hover:bg-red-500"
-                            : "bg-indigo-600 hover:bg-indigo-500"
-                        }`}
-                      >
-                        {testingMic ? "Stop Test" : "Test Mic"}
-                      </button>
+                    <>
+                      <div className="flex items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={toggleMicTest}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer shrink-0 transition-colors ${
+                            testingMic
+                              ? "bg-red-600 hover:bg-red-500"
+                              : "bg-indigo-600 hover:bg-indigo-500"
+                          }`}
+                        >
+                          {testingMic ? "Stop Test" : "Test Mic"}
+                        </button>
 
-                      <div className="flex-1 h-2.5 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
-                        <div
-                          style={{ width: `${micLevel}%` }}
-                          className="h-full bg-linear-to-r from-indigo-500 to-emerald-400 transition-all duration-75"
-                        />
+                        <div className="flex-1 h-2.5 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+                          <div
+                            style={{ width: `${micLevel}%` }}
+                            className="h-full bg-linear-to-r from-indigo-500 to-emerald-400 transition-all duration-75"
+                          />
+                        </div>
                       </div>
-                    </div>
+
+                      <div className="flex flex-col gap-2 pt-3 mt-1 border-t border-gray-800/80">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
+                            Noise Suppression
+                          </p>
+                          <span className="text-xs font-mono font-semibold text-indigo-400">
+                            {noiseLevel === 0 ? "Off (0%)" : `${noiseLevel}%`}
+                          </span>
+                        </div>
+
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={noiseLevel}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setNoiseLevelState(val);
+                            setNoiseLevel(val);
+                          }}
+                          className="w-full accent-indigo-500 cursor-pointer"
+                        />
+
+                        <div className="flex justify-between text-[10px] text-gray-500">
+                          <span>Off</span>
+                          <span>Medium</span>
+                          <span>Maximum</span>
+                        </div>
+                      </div>
+                    </>
                   )}
                 </div>
 

@@ -1,5 +1,6 @@
 const MIC_KEY = "nori_mic_device_id";
 const SPEAKER_KEY = "nori_speaker_device_id";
+const NOISE_LEVEL_KEY = "nori_noise_level";
 
 export const getSelectedMicId = (): string => {
   return localStorage.getItem(MIC_KEY) || "";
@@ -25,10 +26,78 @@ export const setSelectedSpeakerId = (deviceId: string) => {
   }
 };
 
+export const getNoiseLevel = (): number => {
+  const saved = localStorage.getItem(NOISE_LEVEL_KEY);
+  if (saved !== null && !Number.isNaN(Number(saved))) {
+    return Math.min(100, Math.max(0, Number(saved)));
+  }
+  return 60;
+};
+
+export const setNoiseLevel = (level: number) => {
+  localStorage.setItem(NOISE_LEVEL_KEY, String(Math.min(100, Math.max(0, level))));
+};
+
 export const getAudioConstraints = (): MediaTrackConstraints | boolean => {
   const micId = getSelectedMicId();
   if (micId === "none") return false;
-  return micId ? { deviceId: { ideal: micId } } : true;
+
+  const level = getNoiseLevel();
+  const useBrowserFilter = level > 0;
+
+  return {
+    ...(micId ? { deviceId: { ideal: micId } } : {}),
+    noiseSuppression: useBrowserFilter,
+    echoCancellation: useBrowserFilter,
+    autoGainControl: useBrowserFilter,
+  };
+};
+
+export const createProcessedAudioStream = (
+  rawStream: MediaStream
+): { stream: MediaStream; cleanup: () => void } => {
+  const level = getNoiseLevel();
+  if (level <= 0 || rawStream.getAudioTracks().length === 0) {
+    return { stream: rawStream, cleanup: () => {} };
+  }
+
+  const ratio = level / 100; 
+  const audioCtx = new AudioContext();
+  const source = audioCtx.createMediaStreamSource(rawStream);
+
+  const highPass = audioCtx.createBiquadFilter();
+  highPass.type = "highpass";
+  highPass.frequency.value = Math.round(40 + ratio * 90);
+
+  const lowPass = audioCtx.createBiquadFilter();
+  lowPass.type = "lowpass";
+  lowPass.frequency.value = Math.round(12000 - ratio * 5500);
+
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = Math.round(-15 - ratio * 20); 
+  compressor.knee.value = 20;
+  compressor.ratio.value = 2 + ratio * 6; 
+  compressor.attack.value = 0.005;
+  compressor.release.value = 0.15;
+
+  const destination = audioCtx.createMediaStreamDestination();
+
+  source.connect(highPass);
+  highPass.connect(lowPass);
+  lowPass.connect(compressor);
+  compressor.connect(destination);
+
+  const processedStream = new MediaStream([
+    ...destination.stream.getAudioTracks(),
+    ...rawStream.getVideoTracks(),
+  ]);
+
+  return {
+    stream: processedStream,
+    cleanup: () => {
+      audioCtx.close().catch(() => {});
+    },
+  };
 };
 
 export const applySpeakerDevice = async (
