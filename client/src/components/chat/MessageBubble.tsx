@@ -21,6 +21,7 @@ interface MessageBubbleProps {
   allUsers: FriendUser[];
   myFriendIds: string[];
   myRequestIds: string[];
+  myBubbleClass?: string;
   onSelectDm: (userId: string) => void;
   onAcceptFriend: (userId: string) => void;
   onSendFriendRequest: (userId: string) => void;
@@ -34,6 +35,7 @@ export const MessageBubble = ({
   allUsers,
   myFriendIds,
   myRequestIds,
+  myBubbleClass = "bg-gray-700 text-white",
   onSelectDm,
   onAcceptFriend,
   onSendFriendRequest,
@@ -85,7 +87,7 @@ export const MessageBubble = ({
                 hasMedia ? "p-1.5" : isVoice ? "px-3 py-2" : "px-3.5 py-2"
               } rounded-2xl ${
                 isMe
-                  ? "bg-gray-700 text-white rounded-br-sm"
+                  ? `${myBubbleClass} rounded-br-sm`
                   : "bg-gray-800 text-gray-100 rounded-bl-sm"
               }`
         }`}

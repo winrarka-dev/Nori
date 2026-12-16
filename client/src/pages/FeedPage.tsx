@@ -9,7 +9,8 @@ import { MessageBubble, type ChatPost } from "../components/chat/MessageBubble";
 import { CreateGroupModal, type ChatGroup } from "../components/modals/CreateGroupModal";
 import type { ActiveCallState } from "../App";
 import { API_URL } from "../config";
-import { getChatWallpaper, type ChatWallpaperSettings } from "../utils/chatWallpaper";
+import { getChatWallpaper, getActiveTheme, type ChatWallpaperSettings } from "../utils/chatWallpaper";
+
 
 const getDmChannel = (idA: string, idB: string) =>
   `dm:${[idA, idB].sort().join("_")}`;
@@ -65,6 +66,7 @@ export const FeedPage = ({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [wallpaper, setWallpaper] = useState<ChatWallpaperSettings>(getChatWallpaper());
+  const activeTheme = getActiveTheme();
 
   useEffect(() => {
     const syncWallpaper = () => setWallpaper(getChatWallpaper());
@@ -323,6 +325,7 @@ export const FeedPage = ({
           friendsList={friendsList}
           groupsList={groups}
           onlineIds={onlineIds}
+          themeBg={activeTheme.sidebarBg}
           activeChannel={activeChannel}
           unreadByChannel={unreadByChannel}
           mobileMenuOpen={mobileMenuOpen}

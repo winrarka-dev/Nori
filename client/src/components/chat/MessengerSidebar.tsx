@@ -7,6 +7,7 @@ interface MessengerSidebarProps {
   groupsList: ChatGroup[];
   onlineIds: string[];
   activeChannel: string;
+  themeBg?: string;
   unreadByChannel: Record<string, number>;
   mobileMenuOpen: boolean;
   onCloseMobileMenu: () => void;
@@ -15,6 +16,7 @@ interface MessengerSidebarProps {
   onOpenCreateGroup: () => void;
   onSelectChannel: (channel: string) => void;
   getDmChannel: (idA: string, idB: string) => string;
+  
 }
 
 export const MessengerSidebar = ({
@@ -31,6 +33,7 @@ export const MessengerSidebar = ({
   onOpenCreateGroup,
   onSelectChannel,
   getDmChannel,
+  themeBg,
 }: MessengerSidebarProps) => {
   return (
     <div
@@ -38,8 +41,10 @@ export const MessengerSidebar = ({
         mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      {/* Левая узкая рейка */}
-      <aside className="w-18 bg-gray-900 flex flex-col items-center py-3 gap-3 shrink-0">
+      <aside 
+        style={themeBg ? { backgroundColor: themeBg } : undefined}
+        className="w-18 bg-gray-900 flex flex-col items-center py-3 gap-3 shrink-0" 
+      >
         <button
           type="button"
           onClick={onOpenProfile}
@@ -128,7 +133,6 @@ export const MessengerSidebar = ({
         </div>
       </aside>
 
-      {/* Вторая колонка со списком групп и ЛС */}
       <aside className="w-60 bg-gray-800 flex flex-col justify-between">
         <div className="overflow-y-auto">
           <div className="h-12 px-4 flex items-center justify-between border-b border-[#1f2023] font-bold text-white shadow-sm">
