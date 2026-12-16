@@ -689,13 +689,7 @@ export const FeedPage = ({
               </div>
             )}
 
-            <div
-              className={`relative z-10 p-2.5 sm:p-4 border-t transition-colors ${
-                wallpaper.type !== "default"
-                  ? "bg-gray-900/65 backdrop-blur-md border-white/10"
-                  : "border-gray-800"
-              }`}
-            >
+            <div className="relative z-10 p-2.5 sm:p-4">
               {typingByChannel[activeChannel] && (
                 <div className="max-w-3xl mx-auto mb-2 flex items-center gap-2 text-xs text-indigo-300 font-medium">
                   <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30">

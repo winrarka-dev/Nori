@@ -15,13 +15,12 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
 
   return (
     <div className="min-h-screen bg-[#1d1f35] text-white flex flex-col justify-between relative overflow-hidden">
-      {/* Мягкий фон */}
+
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="absolute bottom-10 -right-20 w-80 h-80 rounded-full bg-cyan-500/15 blur-3xl" />
       </div>
 
-      {/* Шапка */}
       <header className="relative z-10 max-w-5xl w-full mx-auto px-6 py-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5 font-bold text-lg">
           <span className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-sm">
@@ -49,7 +48,6 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
         )}
       </header>
 
-      {/* Центр с двумя карточками выбора */}
       <main className="relative z-10 max-w-4xl w-full mx-auto px-6 py-10 text-center flex flex-col items-center gap-8">
         <div className="max-w-xl">
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
@@ -61,7 +59,7 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
-          {/* Карточка 1: Мессенджер */}
+
           <button
             type="button"
             onClick={() => handleChoose("messenger")}
@@ -69,7 +67,17 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-2xl mb-4">
-                💬
+                <svg
+                  className="w-5 h-5 text-indigo-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
               </div>
               <h2 className="text-xl font-bold text-white mb-1.5">Messenger</h2>
               <p className="text-sm text-gray-400">
@@ -81,7 +89,6 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
             </span>
           </button>
 
-          {/* Карточка 2: Общая комната */}
           <button
             type="button"
             onClick={() => handleChoose("community")}
@@ -89,7 +96,19 @@ export const HomePage = ({ user, onOpenAuth, onSelectMode }: HomePageProps) => {
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-2xl mb-4">
-                🌐
+                <svg
+                  className="w-5 h-5 text-sky-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                  <path d="M2 12h20" />
+                </svg>
               </div>
               <h2 className="text-xl font-bold text-white mb-1.5">Lounge Room</h2>
               <p className="text-sm text-gray-400">
