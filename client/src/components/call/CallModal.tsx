@@ -360,20 +360,25 @@ export const CallModal = ({
   };
 
   const toggleMic = () => {
-    if (getSelectedMicId() === "none") return
+    if (getSelectedMicId() === "none") return;
     const track = localStreamRef.current?.getAudioTracks()[0];
     if (track) {
       const nextEnabled = !track.enabled;
-      track.enabled = nextEnabled
-      setMicMuted(!nextEnabled)
+      track.enabled = nextEnabled;
+      setMicMuted(!nextEnabled);
 
       if (nextEnabled && deafened) {
         setDeafened(false);
         if (remoteAudioRef.current) remoteAudioRef.current.muted = false;
         if (remoteVideoRef.current) remoteVideoRef.current.muted = false;
       }
+
+      if (!deafened && remoteAudioRef.current) {
+        remoteAudioRef.current.muted = false;
+        remoteAudioRef.current.play().catch(() => {});
+      }
     }
-  }
+  };
 
   const toggleCam = () => {
     const track = localStreamRef.current?.getVideoTracks()[0];
