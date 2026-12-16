@@ -268,7 +268,35 @@ export const FeedPage = ({
     ? allUsers.find((u) => getDmChannel(user.id, u._id) === activeChannel)
     : undefined;
 
-  const visiblePosts = posts.filter((p) => p.channel === activeChannel);
+  const visiblePosts =
+    isDm && (!activeFriend || !myFriendIds.includes(activeFriend._id))
+      ? []
+      : posts.filter((p) => p.channel === activeChannel);
+    
+  useEffect(() => {
+    if (mode !== "messenger" || !activeChannel || allUsers.length === 0) return;
+
+    if (activeChannel.startsWith("dm:")) {
+      const participants = activeChannel.replace("dm:", "").split("_");
+      const isParticipant = participants.includes(user.id);
+      const otherUserId = participants.find((id) => id !== user.id);
+      const isFriend = otherUserId ? myFriendIds.includes(otherUserId) : false;
+
+      if (!isParticipant || !isFriend) {
+        setActiveChannel("");
+        window.history.replaceState({}, "", "/messenger");
+      }
+    }
+
+    if (activeChannel.startsWith("group:")) {
+      const groupId = activeChannel.replace("group:", "");
+      const isMember = groups.some((g) => g._id === groupId);
+      if (groups.length > 0 && !isMember) {
+        setActiveChannel("");
+        window.history.replaceState({}, "", "/messenger");
+      }
+    }
+  }, [activeChannel, allUsers, myFriendIds, groups, mode, user.id]);
 
   return (
     <div className="h-screen flex bg-gray-900 text-gray-100 overflow-hidden select-none">
