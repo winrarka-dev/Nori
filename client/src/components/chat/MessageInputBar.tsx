@@ -319,7 +319,7 @@ export const MessageInputBar = ({
       )}
 
       {(replyTo || editingPost) && (
-        <div className="flex items-center justify-between bg-gray-800/95 border-l-2 border-indigo-400 px-3.5 py-1.5 rounded-xl text-xs">
+        <div className="flex items-center justify-between bg-gray-800/95 border border-gray-700 px-3.5 py-1.5 rounded-xl text-xs">
           <div className="min-w-0">
             <p className="font-bold text-indigo-300">
               {editingPost ? "Editing message" : `Replying to ${replyTo?.authorName}`}
