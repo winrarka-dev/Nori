@@ -283,6 +283,35 @@ export const FeedPage = ({
       socket.off("user_typing", handleUserTyping);
     };
   }, [socket, user.id, groups]);
+  
+  useEffect(() => {
+    if (mode === "community") {
+      setActiveChannel("general");
+    } else if (activeChannel === "general") {
+      setActiveChannel("");
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (!activeChannel) return;
+    fetch(`${API_URL}/api/posts/${activeChannel}`, {
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.posts) setPosts(data.posts);
+      });
+  }, [activeChannel]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && mode === "messenger" && activeChannel) {
+        selectChannel("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, activeChannel]);
 
   const handleSendPost = ({
     text,
