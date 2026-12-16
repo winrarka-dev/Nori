@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { API_URL } from "../../config";
-import { getAudioConstraints, getSelectedMicId } from "../../utils/audioDevices"
+import { getAudioConstraints, getSelectedMicId } from "../../utils/audioDevices";
 
 export interface Attachment {
   url: string;
@@ -16,6 +16,7 @@ interface MessageInputBarProps {
   mode: "messenger" | "community";
   externalFile?: File | null;
   onClearExternalFile?: () => void;
+  onTyping?: (isTyping: boolean) => void;
   onSend: (payload: { text: string; title: string; attachment?: Attachment }) => void;
 }
 
@@ -25,6 +26,7 @@ export const MessageInputBar = ({
   mode,
   externalFile,
   onClearExternalFile,
+  onTyping,
   onSend,
 }: MessageInputBarProps) => {
   const [text, setText] = useState("");
@@ -32,6 +34,7 @@ export const MessageInputBar = ({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [hoverEmoji, setHoverEmoji] = useState(false);
 
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -43,11 +46,13 @@ export const MessageInputBar = ({
   const shouldSendRef = useRef(true);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       audioCtxRef.current?.close();
     };
   }, []);
@@ -87,6 +92,7 @@ export const MessageInputBar = ({
       }
 
       onSend({ text: text.trim(), title: title.trim(), attachment });
+      onTyping?.(false);
       setText("");
       setTitle("");
       setFile(null);
@@ -128,29 +134,29 @@ export const MessageInputBar = ({
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
 
-      const audioCtx = new AudioContext()
-      const source = audioCtx.createMediaStreamSource(stream)
-      const analyser = audioCtx.createAnalyser()
-      analyser.fftSize = 64
-      source.connect(analyser)
-      const dataArray = new Uint8Array(analyser.frequencyBinCount)
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-      audioCtxRef.current = audioCtx
-      audioChunksRef.current = []
-      fullWaveRef.current = []
-      shouldSendRef.current = true
-      setElapsedMs(0)
-      setLiveBars(Array(28).fill(18))
+      audioCtxRef.current = audioCtx;
+      audioChunksRef.current = [];
+      fullWaveRef.current = [];
+      shouldSendRef.current = true;
+      setElapsedMs(0);
+      setLiveBars(Array(28).fill(18));
 
-      const startedAt = Date.now()
+      const startedAt = Date.now();
       timerRef.current = window.setInterval(() => {
-        setElapsedMs(Date.now() - startedAt)
-        analyser.getByteFrequencyData(dataArray)
-        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
-        const level = Math.min(100, Math.max(18, Math.round((avg / 140) * 100)))
+        setElapsedMs(Date.now() - startedAt);
+        analyser.getByteFrequencyData(dataArray);
+        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+        const level = Math.min(100, Math.max(18, Math.round((avg / 140) * 100)));
 
-        fullWaveRef.current.push(level)
-        setLiveBars((prev) => [...prev.slice(1), level])
+        fullWaveRef.current.push(level);
+        setLiveBars((prev) => [...prev.slice(1), level]);
       }, 80);
 
       recorder.ondataavailable = (e) => {
@@ -291,7 +297,15 @@ export const MessageInputBar = ({
       {file && (
         <div className="flex items-center justify-between bg-gray-800/90 border border-gray-700 px-3.5 py-2 rounded-xl text-xs text-gray-200">
           <span className="truncate flex items-center gap-1.5">
-            <svg className="w-3.5 h-3.5 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="w-3.5 h-3.5 text-indigo-400 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
             </svg>
             <span className="truncate">{file.name}</span>
@@ -320,10 +334,18 @@ export const MessageInputBar = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          title="Attach photo, video or file"
-          className="w-10 h-10 rounded-xl bg-gray-800 hover:bg-indigo-600 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+          title="Attach file"
+          className="group w-10 h-10 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-indigo-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="w-5 h-5 transition-transform duration-200 group-hover:-rotate-12 group-hover:scale-110 group-active:scale-95"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
           </svg>
         </button>
@@ -331,35 +353,40 @@ export const MessageInputBar = ({
         <input
           type="text"
           value={text}
-        onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            const pastedFile = e.clipboardData?.files?.[0];
-            if (pastedFile) {
-              e.preventDefault();
-              setFile(pastedFile);
+          onChange={(e) => {
+            const val = e.target.value;
+            setText(val);
+            if (val.trim().length > 0) {
+              onTyping?.(true);
+              if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+              typingTimeoutRef.current = window.setTimeout(() => {
+                onTyping?.(false);
+              }, 2000);
+            } else {
+              onTyping?.(false);
             }
           }}
           placeholder={
-            activeChannel === "news"
-              ? "Write news content..."
-              : activeFriendName
+            activeFriendName
               ? `Message @${activeFriendName}...`
-              : "Message Lounge Room..."
+              : mode === "messenger"
+              ? "Write a message..."
+              : `Message #${activeChannel}...`
           }
-          className="flex-1 bg-gray-800 text-white px-4 py-2 rounded-xl outline-none"
+          className="flex-1 bg-gray-800 text-gray-100 placeholder-gray-500 px-4 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/60 transition-all text-sm"
         />
 
         <button
           type="button"
           onClick={() => setPickerOpen((prev) => !prev)}
-          title="Emoji & GIFs"
-          className={`w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
-            pickerOpen
-              ? "bg-indigo-600 text-white"
-              : "bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white"
-          }`}
+          onMouseEnter={() => setHoverEmoji(true)}
+          onMouseLeave={() => setHoverEmoji(false)}
+          title="Emoji & GIF"
+          className="group w-10 h-10 rounded-xl bg-gray-800 hover:bg-gray-700 text-lg flex items-center justify-center cursor-pointer shrink-0 transition-colors"
         >
-          😊
+          <span className="inline-block transition-transform duration-200 group-hover:scale-125 group-hover:rotate-12 group-active:scale-95 select-none">
+            {pickerOpen ? "😎" : hoverEmoji ? "😄" : "😊"}
+          </span>
         </button>
 
         {mode === "messenger" && !hasContent ? (
@@ -368,9 +395,17 @@ export const MessageInputBar = ({
             onClick={startRecording}
             disabled={uploading}
             title="Record voice message"
-            className="w-10 h-10 rounded-xl bg-gray-800 hover:bg-indigo-600 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            className="group w-10 h-10 rounded-xl bg-gray-800 hover:bg-indigo-600 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="w-5 h-5 transition-transform duration-200 group-hover:scale-110"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               <line x1="12" x2="12" y1="19" y2="22" />
@@ -387,5 +422,5 @@ export const MessageInputBar = ({
         )}
       </div>
     </form>
-  );
-};
+  )
+}

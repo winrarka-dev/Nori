@@ -341,6 +341,15 @@ io.on("connection", (socket) => {
     io.emit("online_users", Array.from(onlineUsers.keys()))
   })
 
+  socket.on("typing", ({ channel, userId, username, isTyping }) => {
+    socket.broadcast.emit("user_typing", {
+      channel,
+      userId,
+      username,
+      isTyping,
+    })
+  })
+
   socket.on("send_post", async (data) => {
     if (!data.text?.trim() && !data.attachment) return;
     const savedPost = await createPost({
