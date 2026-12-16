@@ -85,6 +85,9 @@ export const FeedPage = ({
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
 
   const [posts, setPosts] = useState<ChatPost[]>([]);
+  const [typingByChannel, setTypingByChannel] = useState<
+    Record<string, { userId: string; username: string }>
+  >({});
   const [isDragging, setIsDragging] = useState(false);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
 
@@ -211,7 +214,7 @@ export const FeedPage = ({
     loadGroups();
   }, []);
 
-  useEffect(() => {
+    useEffect(() => {
     if (!socket) return;
 
     const handleNewPost = (newPost: ChatPost) => {
@@ -245,45 +248,41 @@ export const FeedPage = ({
       );
     };
 
+    const handleUserTyping = ({
+      channel,
+      userId,
+      username,
+      isTyping,
+    }: {
+      channel: string;
+      userId: string;
+      username: string;
+      isTyping: boolean;
+    }) => {
+      if (userId === user.id) return;
+      setTypingByChannel((prev) => {
+        const next = { ...prev };
+        if (isTyping) {
+          next[channel] = { userId, username };
+        } else {
+          delete next[channel];
+        }
+        return next;
+      });
+    };
+
     socket.on("new_post", handleNewPost);
     socket.on("post_deleted", handlePostDeleted);
     socket.on("group_created", handleGroupCreated);
+    socket.on("user_typing", handleUserTyping);
 
     return () => {
       socket.off("new_post", handleNewPost);
       socket.off("post_deleted", handlePostDeleted);
       socket.off("group_created", handleGroupCreated);
+      socket.off("user_typing", handleUserTyping);
     };
   }, [socket, user.id, groups]);
-
-  useEffect(() => {
-    if (mode === "community") {
-      setActiveChannel("general");
-    } else if (activeChannel === "general") {
-      setActiveChannel("");
-    }
-  }, [mode]);
-
-  useEffect(() => {
-    if (!activeChannel) return;
-    fetch(`${API_URL}/api/posts/${activeChannel}`, {
-      credentials: "include",
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.posts) setPosts(data.posts);
-      });
-  }, [activeChannel]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && mode === "messenger" && activeChannel) {
-        selectChannel("");
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, activeChannel]);
 
   const handleSendPost = ({
     text,
@@ -397,6 +396,7 @@ export const FeedPage = ({
           activeChannel={activeChannel}
           unreadByChannel={unreadByChannel}
           mobileMenuOpen={mobileMenuOpen}
+          typingByChannel={typingByChannel}
           onCloseMobileMenu={() => setMobileMenuOpen(false)}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenFriends={() => {
@@ -667,6 +667,17 @@ export const FeedPage = ({
                   : "border-gray-800"
               }`}
             >
+              {typingByChannel[activeChannel] && (
+                <div className="max-w-3xl mx-auto mb-2 flex items-center gap-2 text-xs text-indigo-300 font-medium">
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce" />
+                  </span>
+                  <span>{typingByChannel[activeChannel].username} печатает...</span>
+                </div>
+              )}
+
               {canPost ? (
                 <MessageInputBar
                   activeChannel={activeChannel}
@@ -674,6 +685,16 @@ export const FeedPage = ({
                   mode={mode}
                   externalFile={droppedFile}
                   onClearExternalFile={() => setDroppedFile(null)}
+                  onTyping={(isTyping) => {
+                    if (socket && activeChannel) {
+                      socket.emit("typing", {
+                        channel: activeChannel,
+                        userId: user.id,
+                        username: user.username,
+                        isTyping,
+                      });
+                    }
+                  }}
                   onSend={handleSendPost}
                 />
               ) : (

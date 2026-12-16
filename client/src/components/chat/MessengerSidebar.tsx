@@ -8,6 +8,7 @@ interface MessengerSidebarProps {
   onlineIds: string[];
   activeChannel: string;
   themeBg?: string;
+  typingByChannel?: Record<string, { userId: string; username: string }>; // 👈 1. Сюда в интерфейс
   unreadByChannel: Record<string, number>;
   mobileMenuOpen: boolean;
   onCloseMobileMenu: () => void;
@@ -16,7 +17,6 @@ interface MessengerSidebarProps {
   onOpenCreateGroup: () => void;
   onSelectChannel: (channel: string) => void;
   getDmChannel: (idA: string, idB: string) => string;
-  
 }
 
 export const MessengerSidebar = ({
@@ -34,6 +34,7 @@ export const MessengerSidebar = ({
   onSelectChannel,
   getDmChannel,
   themeBg,
+  typingByChannel = {}, // 👈 2. И сюда в параметры компонента
 }: MessengerSidebarProps) => {
   return (
     <div
@@ -246,6 +247,24 @@ export const MessengerSidebar = ({
                     <p className="text-sm font-semibold truncate leading-tight">
                       {friend.username}
                     </p>
+                    {typingByChannel[dmChannel] ? (
+                      <p className="text-xs text-indigo-400 font-medium truncate leading-tight mt-0.5 flex items-center gap-0.5">
+                        <span>печатает</span>
+                        <span className="inline-flex">
+                          <span className="animate-bounce [animation-delay:-0.3s]">.</span>
+                          <span className="animate-bounce [animation-delay:-0.15s]">.</span>
+                          <span className="animate-bounce">.</span>
+                        </span>
+                      </p>
+                    ) : (
+                      <p
+                        className={`text-xs truncate leading-tight mt-0.5 ${
+                          isOnline ? "text-emerald-400" : "text-gray-400"
+                        }`}
+                      >
+                        {isOnline ? "Online" : "Offline"}
+                      </p>
+                    )}
                     <p
                       className={`text-xs truncate leading-tight mt-0.5 ${
                         isOnline ? "text-emerald-400" : "text-gray-400"
