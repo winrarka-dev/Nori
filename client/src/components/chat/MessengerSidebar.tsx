@@ -1,5 +1,6 @@
 import type { FriendUser } from "../modals/FriendsModal";
 import type { ChatGroup } from "../modals/CreateGroupModal";
+import { API_URL } from "../../config";
 
 interface MessengerSidebarProps {
   currentUserId: string;
@@ -93,9 +94,13 @@ export const MessengerSidebar = ({
           })}
 
           {friendsList.map((friend) => {
-            const isOnline = onlineIds.includes(friend._id);
             const dmChannel = getDmChannel(currentUserId, friend._id);
             const unreadCount = unreadByChannel[dmChannel] ?? 0;
+            const avatarSrc = friend.avatar
+              ? friend.avatar.startsWith("http")
+                ? friend.avatar.replace(/^http:\/\/localhost:5000/, API_URL)
+                : `${API_URL}${friend.avatar}`
+              : null;
 
             return (
               <button
@@ -107,11 +112,11 @@ export const MessengerSidebar = ({
                     ? "bg-indigo-600"
                     : "bg-gray-800 hover:bg-gray-700"
                 }`}
-                title={`${friend.username} (${isOnline ? "Online" : "Offline"})`}
+                title={friend.username}
               >
-                {friend.avatar ? (
+                {avatarSrc ? (
                   <img
-                    src={friend.avatar}
+                    src={avatarSrc}
                     alt={friend.username}
                     className="w-full h-full rounded-full object-cover"
                   />
@@ -124,12 +129,6 @@ export const MessengerSidebar = ({
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
-
-                <span
-                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-900 ${
-                    isOnline ? "bg-emerald-500" : "bg-gray-500"
-                  }`}
-                />
               </button>
             );
           })}
